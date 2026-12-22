@@ -12,7 +12,7 @@ const WORDS = {
     handsh: "Premiers gestes",
     hands0: "Allumée, elle joue sans toi. Tu peux juste écouter, ou poser les mains dessus.",
     hand1: "Tourne pour changer de paysage. Le son s'en va, puis revient ailleurs.",
-    hand2h: "Touches blanches", hand2: "Tu joues la flûte par-dessus. Tu ne peux pas tomber à côté : tout reste dans la gamme.",
+    hand2h: "Touches blanches", hand2: "Tu joues la flûte par-dessus. Aucune fausse note possible : tout reste dans la gamme.",
     hand3h: "Touches noires", hand3: "Onze effets, tant que tu appuies : geler, octave, souffle, infini, ralenti…",
     hand4: "La batterie. Tourne ALGORITHM jusqu'à « sans batterie » pour la faire taire.",
     hand5: "Tenir. Tout se suspend et l'écho tourne sur lui-même. Appuie encore pour repartir.",
@@ -20,7 +20,7 @@ const WORDS = {
     landsh: "Huit paysages", lands0: "Quatre dans l'herbe, quatre sous le pylône, plus bleus et plus tristes. Chacun a sa gamme, sa lenteur et ses flûtes.",
     manuel: "Lire le manuel", file: "le fichier du firmware",
     indep: "Firmware indépendant, inspiré par Lily Chou-Chou, sans lien avec les auteurs du film et de la musique, ni avec M-VAVE. M-VAVE et FM-1 sont des marques de leurs propriétaires.",
-    built: "Construit sur",
+    built: "Construit sur", logt: "détails",
   },
   en: {
     say: "a slow flute that plays by itself. the wind does the rest.",
@@ -41,7 +41,7 @@ const WORDS = {
     landsh: "Eight landscapes", lands0: "Four in the grass, four under the tower, bluer and sadder. Each has its scale, its slowness and its flutes.",
     manuel: "Read the manual (in French)", file: "the firmware's file",
     indep: "An independent firmware, inspired by Lily Chou-Chou, not connected with the authors of the film or the music, nor with M-VAVE. M-VAVE and FM-1 are trademarks of their owners.",
-    built: "Built on",
+    built: "Built on", logt: "details",
     install: "Install Lily", other: "Français", write: "the grass is growing", done: "it's installed. listen.",
     license: "MPL-2.0, no warranty. The code:",
     confirmbak: "Installing replaces the firmware that is there. What it had saved may be lost.",
@@ -58,7 +58,7 @@ const WORDS = {
   for (const k in snd) { snd[k].preload = "none"; snd[k].src = k === "v" ? "riziere.mp3" : "pylone.mp3"; snd[k].loop = true; }
 
   function size() {
-    const vw = hero.clientWidth, s = Math.max(3, Math.min(Math.round(Math.min(innerHeight * .86, 860) / H), Math.floor(vw / 78)));
+    const vw = hero.clientWidth, s = Math.max(3, Math.min(Math.round(Math.min(innerHeight * .78, 860) / H), Math.floor(vw / 78)));
     const nw = Math.ceil(vw / s);
     cv.style.height = `${nw === vw / s ? H * s : H * vw / nw}px`;
     if (nw === W && img) return;

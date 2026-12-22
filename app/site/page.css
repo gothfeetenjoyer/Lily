@@ -10,7 +10,8 @@ body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 "Zen 
 h1, h2, h3, button, .dot, summary, .btn { font-family: "Dot", "Zen Kaku", monospace; font-weight: 400; }
 h2 { font-size: 34px; line-height: 1.2; margin: 0 0 18px; }
 h3 { font-size: 21px; line-height: 1.3; margin: 0 0 6px; color: var(--hi); }
-p { margin: 0 0 14px; max-width: 62ch; }
+p { margin: 0 0 14px; max-width: 640px; }
+.wrap > h2 + p { max-width: none; }
 a { color: inherit; text-decoration-color: var(--hi); text-underline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--hi); outline-offset: 3px; }
 [hidden] { display: none !important; }
@@ -29,11 +30,16 @@ button.plain { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 .hero { position: relative; overflow: hidden; }
 .hero canvas { display: block; width: 100%; image-rendering: pixelated; }
 .hero .top { position: absolute; left: max(20px, 50% - 540px); top: 22px; color: var(--title); transition: color .8s; pointer-events: none; }
-.hero h1 { font-size: clamp(76px, 13vw, 168px); line-height: .84; margin: 0; letter-spacing: -.01em; }
+.hero h1 { font-size: clamp(76px, 11.5vw, 150px); line-height: .84; margin: 0; letter-spacing: -.01em; }
 .hero .ja { font-size: clamp(20px, 2.6vw, 32px); line-height: 1; margin: 0 0 10px; }
 .hero .low { position: absolute; left: max(20px, 50% - 540px); right: 20px; bottom: 34px; display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
 .hero .say { flex-basis: 100%; margin: 0; max-width: none; }
 .hero .say span { background: var(--deep); padding: 5px 12px 6px; font-size: clamp(18px, 2vw, 25px); line-height: 1.75; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+#play { background: var(--hi); color: var(--ink); min-width: 142px; text-align: left; }
+#play:hover { background: var(--fg); }
+#play::before { content: ""; display: inline-block; width: 12px; height: 14px; margin-right: 11px; background: currentColor;
+                clip-path: polygon(0 0, 33% 0, 33% 14%, 67% 14%, 67% 36%, 100% 36%, 100% 64%, 67% 64%, 67% 86%, 33% 86%, 33% 100%, 0 100%); }
+#play[data-t="pause"]::before { clip-path: polygon(0 0, 33% 0, 33% 100%, 67% 100%, 67% 0, 100% 0, 100% 100%, 0 100%); }
 .pair { display: flex; }
 .pair button[aria-pressed="true"] { background: var(--fg); color: var(--ink); }
 .lang { position: absolute; right: max(20px, 50% - 540px); top: 22px; font-size: 16px; padding: 6px 11px; z-index: 1; }
@@ -47,7 +53,9 @@ button.plain { background: none; box-shadow: inset 0 0 0 2px var(--line); }
 .pot canvas { display: block; width: 100%; height: 96px; image-rendering: pixelated; margin-top: 22px; }
 #status { margin: 12px 0 0; font: 21px/1.35 "Dot", monospace; min-height: 1.35em; }
 #alert { margin: 8px 0 0; color: var(--bad); font-weight: 700; }
-#alert:empty, #log:empty { display: none; }
+#alert:empty, .logd:has(#log:empty) { display: none; }
+.pot .logd { border: 0; padding: 14px 0 0; }
+.pot .logd summary { font-size: 16px; color: var(--dim); }
 .small { font-size: 15px; color: var(--dim); }
 #log { max-height: 11em; overflow: auto; font: 12px/1.5 ui-monospace, monospace; color: var(--dim); white-space: pre-wrap; margin: 14px 0 0; }
 #portlist { list-style: none; padding: 0; margin: 0 0 12px; }

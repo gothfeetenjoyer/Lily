@@ -18,12 +18,12 @@ boot_pack = true
 # the site and firmware.json
 title = "Lily"
 tagline = "Une flûte lente qui se joue toute seule"
-repo = "https://github.com/gothfeetenjoyer/lily"
+repo = "https://github.com/gothfeetenjoyer/Lily"
 licence = "MPL-2.0"
 credits = "On fm1-base by Charles Vestal and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Letters: DotGothic16 (SIL OFL)."
 author = "Lily"
 description = "Lily turns the FM-1 into a slow generative ambient machine: breathy flutes, a drone, a sparse beat you can take away, a long reverb that climbs an octave at each turn. Eight pixel-art landscapes, four green and four blue, move with every note. Eleven effects on the black keys; the white keys play the flute, always in the scale."
 tags = ["synth", "generative", "ambient"]
-install = "https://gothfeetenjoyer.github.io/lily/"
-site = "https://gothfeetenjoyer.github.io/lily/"
+install = "https://gothfeetenjoyer.github.io/Lily/"
+site = "https://gothfeetenjoyer.github.io/Lily/"
 screenshot = "docs/img/riziere.png"

@@ -14,9 +14,10 @@ wait 1200
 expect mark 1
 expect saves 1
 expect dirty 0
-shot garde.png
 release GLO
-wait 2600
+wait 2100
+shot garde.png
+wait 500
 expect mark 0
 expect page 2
 turn PRESET 1

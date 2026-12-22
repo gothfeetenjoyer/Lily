@@ -133,7 +133,8 @@ function rice(z) {
   const g = b / 2.6, amp = Math.exp(-b * .35), bp = pose(z), by = mix(54, 16, bp.up);
   const bx = W * .56 + W * .2 * Math.sin(T * .23) + 6 * Math.sin(T * .61), sy = clamp(74 + bp.up * 6, 60, 96);
   const flags = [];
-  for (let i = 0; i * 120 < W + 60; i++) flags.push([88 + i * 131, 56, .62], [27 + i * 127, 49, .5], [108 + i * 113, 45, .34]);
+  if (W < 140) flags.push([W * .73, 56, .62], [W * .9, 45, .34]);       /* (none under the title) */
+  else flags.push([W * .49, 57, .66], [W * .66, 50, .5], [W * .78, 45, .34], [W * .93, 54, .6]);
   flags.sort((p, q) => q[1] - p[1]);
   let fi = flags.length - 1;
   for (const [x, y, s, d, r] of TUFT) {

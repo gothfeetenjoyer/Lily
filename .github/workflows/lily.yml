@@ -57,16 +57,10 @@ jobs:
         run: |
           /usr/bin/python3 tools/make_installer.py "$(ls app/build/lily*.fwsc | head -1)" site "$(git log -1 --format=%cs) (${GITHUB_SHA::7})"
 
-      - name: Size report
-        continue-on-error: true
+      - name: The installer page, in Chrome, on a fake FM-1
         run: |
-          ELF="$(find app/build -maxdepth 3 -name '*.elf' ! -path '*host*' | grep -v loader | head -1)"
-          OD="$HOME/.jieli/toolchain/common/bin/objdump"
-          "$OD" -h "$ELF" > app/build/sections.txt
-          "$OD" -t "$ELF" > app/build/symbols.txt
-          IMG="$(grep -o 'ok    image [0-9]* B' build.log | grep -o '[0-9][0-9]*' | head -1)"
-          /usr/bin/python3 tools/size_report.py app/build/sections.txt app/build/symbols.txt $IMG | tee app/build/size.txt
-          { echo '```'; head -60 app/build/size.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          npm install --no-save --no-audit --no-fund --prefix "$RUNNER_TEMP/pw" playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" timeout 170 node tests/site/installer.mjs "$(ls app/build/lily*.fwsc | head -1)"
 
       - name: Scenarios (host simulator)
         env:
@@ -105,7 +99,6 @@ jobs:
           name: lily-${{ github.sha }}
           path: |
             app/build/*.fwsc
-            app/build/size.txt
             screens/**/*.png
 
       - name: Release

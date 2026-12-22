@@ -16,7 +16,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "base" / "tools"))
-from make_site import product_of, read_conf, strip_module  # noqa: E402
+from make_site import BLK, BLOCKS, KEEP, product_of, read_conf, strip_module  # noqa: E402
 
 
 def once(text, old, new):
@@ -32,7 +32,7 @@ def data(path, kind):
 pkg, out = Path(sys.argv[1]), Path(sys.argv[2])
 version = sys.argv[3] if len(sys.argv) > 3 else "dev"
 raw = pkg.read_bytes()
-if b"FELUCCA-LOADER-1" not in raw:
+if b"FELUCCA-LOADER-1" not in b"".join(raw[i * BLK:i * BLK + KEEP] for i in range(BLOCKS)) + raw[BLOCKS * BLK:]:
     raise SystemExit(f"{pkg}: no update loader in it")
 conf = read_conf(ROOT / "app" / "fm1.toml")
 site, web, fonts = ROOT / "app" / "site", ROOT / "base" / "web", ROOT / "tools" / "fonts"
