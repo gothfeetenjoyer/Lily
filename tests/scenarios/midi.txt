@@ -1,0 +1,33 @@
+# MIDI: out (notes, clock, start and stop), in only when it is asked for, muet
+wait 6000
+out
+wait 4000
+expect clocks_out >100
+expect midi_out >10
+midi USB 90 3C 64
+wait 100
+expect midi_seen 0
+tap GLO
+wait 60
+turn K2 1
+wait 60
+midi USB 90 3C 64
+wait 100
+expect midi_seen 1
+midi USB 80 3C 00
+midi TRS 90 40 64
+wait 100
+expect midi_seen 2
+midi TRS 90 40 00
+tap PLAY
+wait 60
+expect_out USB FC
+tap PLAY
+wait 60
+expect_out USB FA
+turn K2 -2
+wait 100
+expect midi 0
+out
+wait 3000
+expect_no_out USB F8

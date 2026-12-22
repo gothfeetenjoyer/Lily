@@ -1,0 +1,514 @@
+/* SPDX-License-Identifier: MPL-2.0 */
+/* The hands: buttons, encoders, keys, lights; the landscape that changes; what is kept. Unity build, end of app.c. */
+
+static const uint8_t WK[16] = PLAT_WHITE_KEYS, BK[11] = PLAT_BLACK_KEYS;
+static struct {
+    uint32_t keys, btn;                  /* held at the last look */
+    uint32_t down_ms[NB];                /* a button went down (0: up, or its hold is over) */
+    uint8_t held[NB];                    /* how far its hold went: 1 half a second, 2 longer */
+    uint8_t toggle;                      /* the button that went down was its page's own: up, the other tab */
+    uint8_t sounding[16];                /* a white key plays the flute (0: it does something else) */
+    uint32_t enc_ms[NE];
+    uint32_t load_ms, pick_ms, thin_ms;  /* a landscape waits for the silence; one is being chosen; NOTES turned */
+    uint32_t depart_ms;                  /* the title is up since */
+    uint32_t keep_ms;                    /* GLO held: kept as soon as the sound is down */
+    uint8_t back;                        /* the page before PAYSAGES */
+    uint8_t dirty;                       /* changed since it was kept */
+    uint32_t frame_ms, saves;
+} in;
+static uint32_t dice = 0x4C494C59u;
+
+static void word(const char *a, const char *b)
+{
+    app_say(a, b);
+}
+void app_say(const char *a, const char *b)
+{
+    const char *s[2];
+    uint32_t i, j;
+    s[0] = a ? a : "";
+    s[1] = b ? b : "";
+    for (j = 0; j < 2; j++) {
+        for (i = 0; i < sizeof ui.msg[0] - 1u && s[j][i]; i++)
+            ui.msg[j][i] = s[j][i];
+        ui.msg[j][i] = 0;
+    }
+    ui.msg_ms = plat_ms() | 1u;
+}
+void paint_blit(uint32_t y, uint32_t h, const uint16_t *px) { lcd_blit(0, y, 240, h, px); }
+
+/* ---- the landscape changes: the sound goes down, the forum speaks, the next one comes up ---- */
+static void land_go(uint32_t k)
+{
+    uint32_t now = plat_ms();
+    set.k = (uint8_t)(k & 7u);
+    ui.k = ui.sel = set.k;
+    li_fade = 0.0f;
+    li_mute = 0;
+    in.load_ms = now | 1u;
+    in.pick_ms = 0;
+    if (li.hold)
+        li.hold = 0;
+    ui.card_ms = now | 1u;
+    ui.page = PG_HOME;
+    ui.hud_ms = 0;
+    ui.hot = -1;
+}
+static void land_poll(uint32_t now)
+{
+    if (in.load_ms && now - in.load_ms > 700u) {
+        in.load_ms = 0;
+        land_start();
+        li_fade = 1.0f;
+    }
+    if (in.depart_ms && now - in.depart_ms > 1800u) {
+        in.depart_ms = 0;
+        ui.depart = 0;
+        ui.card_ms = now | 1u;
+    }
+    if (in.pick_ms && now - in.pick_ms > 1100u) {        /* chosen: it stayed on that one */
+        in.pick_ms = 0;
+        if (ui.sel != set.k) {
+            in.dirty = 1;
+            land_go(ui.sel);
+        } else
+            ui.page = in.back;
+    }
+}
+
+/* ---- GLO held: kept. The flash stops the sound while it is written: it goes down first ---- */
+static void keep(void)                   /* (called again until the sound is down) */
+{
+    land_t *l = &set.land[set.k];
+    uint32_t q;
+    if (!in.keep_ms) {
+        in.keep_ms = plat_ms() | 1u;
+        li_fade = 0.0f;
+    }
+    if (in.load_ms || (li.level > 0.002f && plat_ms() - in.keep_ms < 400u))
+        return;
+    in.keep_ms = 0;
+    q = plat_lock();
+    l->pat = li.pat;
+    l->pat.used = li.opening ? 0 : 1;
+    plat_unlock(q);
+    l->held = li.pat.held;
+    if (!l->pat.used)
+        l->pat.seed = 0;
+    if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0) {
+        in.dirty = 0;
+        in.saves++;
+        ui.mark = MARK_KEPT;
+        ui.mark_ms = plat_ms() | 1u;
+    } else
+        word("RIEN N'EST GARDÉ", "");
+    li_fade = 1.0f;
+}
+
+/* ---- a layer's button held: its timbre moves a little; longer: it writes something else ---- */
+static uint32_t roll(uint32_t n)
+{
+    dice ^= dice << 13;
+    dice ^= dice >> 17;
+    dice ^= dice << 5;
+    return (dice >> 7) % n;
+}
+static void retouch(uint32_t layer)
+{
+    static const uint8_t T[NLAY][5] = {{P_BAIR, P_BLOW, P_BREV, P_BECH, P_BFL}, {P_MAIR, P_MATT, P_MREV, P_MECH, P_MFL},
+                                       {P_LAIR, P_LVIB, P_LREV, P_LECH, P_LFL}, {P_DCOL, P_DAIR, P_DWID, P_DDRI, P_DMAT},
+                                       {P_TLOW, P_TDRY, P_TSN, P_THAT, P_THAT}};
+    uint32_t i;
+    dice += plat_ms();
+    for (i = 0; i < 4; i++) {
+        uint8_t *v = val(T[layer][i]);
+        *v = (uint8_t)clamp((int32_t)*v + (int32_t)roll(37) - 18, 4, 92);
+    }
+    if (layer != L_BATT && roll(3) != 0u) {
+        uint8_t *v = val(T[layer][4]);
+        *v = (uint8_t)((*v + 1u + roll(top_of(T[layer][4]))) % (top_of(T[layer][4]) + 1u));
+    }
+    in.dirty = 1;
+}
+
+/* ---- a setting turned ---- */
+static void set_val(uint32_t id, int32_t v)
+{
+    uint8_t *p = val(id);
+    v = clamp(v, id == P_TEMPO ? 40 : 0, (int32_t)top_of(id));
+    if (*p == v)
+        return;
+    *p = (uint8_t)v;
+    in.dirty = 1;
+    if (id == G_TUNE)
+        li_tune = (uint8_t)v;
+    else if (id == P_NAT || id == P_WALK)                /* the chords to come */
+        cmd(LC_NEW, L_BASSE, 0);
+    else if (id == P_BLOOP)
+        cmd(LC_FOLD, 0, 0);
+    else if (id == P_MDENS)
+        in.thin_ms = plat_ms() | 1u;
+}
+static int32_t quick(uint32_t e, int32_t d, uint32_t now)   /* turned fast, it goes faster */
+{
+    uint32_t dt = now - in.enc_ms[e];
+    in.enc_ms[e] = now;
+    return d * (dt < 45u ? 4 : dt < 160u ? 2 : 1);
+}
+static void knob(uint32_t i, int32_t d, uint32_t now)
+{
+    const knob_t *k = &PG[ui.page].k[i];
+    if (!k->l)
+        return;
+    set_val(k->id, *val(k->id) + (k->n ? d : k->id == P_TEMPO ? d : quick(EN_K1 + i, d, now)));
+    ui.hot = (int8_t)i;
+    ui.hot_ms = now;
+    ui.hud_ms = now + 2500u;
+}
+static void encoders(uint32_t now)
+{
+    const page_t *p = &PG[ui.page];
+    uint32_t i;
+    int32_t d;
+    for (i = 0; i < 4; i++)
+        if ((d = plat_enc((int)(EN_K1 + i))) != 0)
+            knob(i, d, now);
+    if ((d = plat_enc(EN_SELECT)) != 0) {
+        if (p->layer >= 0) {
+            set_val(P_LEV + (uint32_t)p->layer, *val(P_LEV + (uint32_t)p->layer) + quick(EN_SELECT, d, now));
+            ui.hot = 9;
+            ui.hot_ms = now;
+        } else if (p->tabs > 1 && (d > 0) != (p->tab > 0))
+            ui.page = (uint8_t)(ui.page + (d > 0 ? 1 : -1));
+    }
+    if ((d = plat_enc(EN_ALGO)) != 0 && p->nalgo)
+        set_val(p->algo, *val(p->algo) + d);
+    if ((d = plat_enc(EN_PRESET)) != 0 && !in.load_ms) {
+        if (ui.page != PG_PAYS) {
+            in.back = ui.page;
+            ui.page = PG_PAYS;
+            ui.sel = set.k;
+        }
+        ui.sel = (uint8_t)((int32_t)(ui.sel + 800 + d) % 8);
+        in.pick_ms = now | 1u;
+    }
+}
+
+/* ---- the buttons ---- */
+static const int8_t LAYER_OF[NB] = {-1, -1, L_DRONE, L_MOTIF, -1, -1, -1, L_BATT, L_BASSE, L_MELO, -1, -1, -1, -1};
+static uint32_t page_of(uint32_t b)
+{
+    uint32_t i;
+    for (i = 0; i < NPG; i++)
+        if (PG[i].btn == b)
+            return i;
+    return NPG;
+}
+static void press(uint32_t b, uint32_t now)
+{
+    static const char *const OT[5] = {"-2", "-1", "0", "+1", "+2"};
+    uint32_t pg = page_of(b);
+    in.down_ms[b] = now | 1u;
+    in.held[b] = 0;
+    in.toggle = 0;
+    ui.mark_ms = 0;                                      /* (a press goes past any message) */
+    if (now - ui.card_ms > 300u)
+        ui.card_ms = 0;
+    if (in.depart_ms) {
+        in.depart_ms = 0;
+        ui.depart = 0;
+    }
+    if (b == B_PLAY)
+        cmd(li.run ? LC_STOP : LC_RUN, 1, 0);
+    else if (b == B_REC) {                               /* TENIR: the echo keeps what it has */
+        li.hold = !li.hold;
+        ui.frost_ms = now;
+        if (li.hold)
+            ui.page = PG_HOME;
+    } else if (b == B_OCTDN || b == B_OCTUP) {
+        set.oct = (int8_t)clamp(set.oct + (b == B_OCTUP ? 1 : -1), -2, 2);
+        in.dirty = 1;
+        word("OCTAVE", OT[set.oct + 2]);
+    } else if (b != B_GLO && pg < NPG) {
+        if (in.pick_ms) {
+            in.pick_ms = 0;
+            ui.sel = set.k;
+        }
+        if (ui.page == pg && PG[pg].tabs > 1)
+            in.toggle = 1;                               /* (on the way up: a hold is not a second press) */
+        else
+            ui.page = (uint8_t)pg;
+        ui.hot = -1;
+    }
+}
+static void release(uint32_t b)
+{
+    if (b == B_GLO && in.down_ms[b] && !in.held[b]) {
+        ui.page = ui.page == PG_REGL ? PG_HOME : PG_REGL;
+        ui.hot = -1;
+    } else if (in.toggle && !in.held[b] && PG[ui.page].btn == b)
+        ui.page++;
+    in.toggle = 0;
+    in.down_ms[b] = 0;
+}
+static void holds(uint32_t now)
+{
+    static const char *const NEW_[NLAY] = {"AUTRE BASSE", "AUTRE MOTIF", "AUTRE MÉLODIE", "DRONE DÉPLACÉ", "AUTRE RYTHME"};
+    uint32_t b, t;
+    for (b = 0; b < NB; b++) {
+        if (!in.down_ms[b])
+            continue;
+        t = now - in.down_ms[b];
+        if (b == B_GLO && t >= 500u && !in.held[b]) {
+            in.held[b] = 1;
+            keep();
+        } else if (b == B_HOME && t >= 2000u && !in.held[b]) {   /* the landscape as it came */
+            in.held[b] = 1;
+            land_default(set.k);
+            in.dirty = 1;
+            land_go(set.k);
+            ui.card_ms = 0;
+            ui.mark = MARK_RESET;
+            ui.mark_ms = now | 1u;
+        } else if (b == B_EDIT && t >= 500u && !in.held[b]) {
+            in.held[b] = 1;
+            cmd(LC_NEW, L_BASSE, 0);
+            word("ENCORE", "D'AUTRES ACCORDS");
+        } else if (LAYER_OF[b] >= 0) {
+            uint32_t l = (uint32_t)LAYER_OF[b];
+            if (t >= 500u && !in.held[b]) {
+                in.held[b] = 1;
+                retouch(l);
+                word("TIMBRE", "RETOUCHÉ");
+            } else if (t >= 1500u && in.held[b] == 1u) {
+                in.held[b] = 2;
+                cmd(LC_NEW, l, 0);
+                word(NEW_[l], "");
+            }
+        }
+    }
+}
+
+/* ---- the keys ---- */
+static void white(uint32_t w, int down, uint32_t vel, uint32_t now)
+{
+    if (!down) {
+        if (in.sounding[w])
+            cmd(LC_KEYOFF, w, 0);
+        in.sounding[w] = 0;
+        return;
+    }
+    if (ui.page == PG_DRONE || ui.page == PG_DRONE2) {   /* a note held on the wires, or let go */
+        uint32_t h = li.pat.held ^ 1u << w, i, n = 0;
+        for (i = 0; i < 16; i++)
+            n += h >> i & 1u;
+        if (n > 6u) {
+            word("SIX OISEAUX", "PAS PLUS");
+            return;
+        }
+        set.land[set.k].held = (uint16_t)h;
+        cmd(LC_HELD, h, 0);
+        ui.held_ms[w] = now;
+        in.dirty = 1;
+        return;
+    }
+    if (ui.page == PG_JOUER && w < NLAY) {
+        li_mute ^= (uint8_t)(1u << w);
+        return;
+    }
+    in.sounding[w] = 1;
+    cmd(LC_KEY, w, (uint32_t)clamp(li_key_note(set.land[set.k].p, w) + 12 * set.oct, 24, 108) | vel << 8);
+}
+static void black(uint32_t b, int down)
+{
+    uint32_t bit = 1u << b;
+    li_fx = down ? li_fx | bit : li_fx & ~bit;
+    if (!down)
+        return;
+    if (b == X_ACCORD)
+        cmd(LC_CHORD, 0, 0);
+    else if (b == X_OUBLI)
+        cmd(LC_FORGET, 0, 0);
+}
+
+static void input(void)
+{
+    uint32_t now = plat_ms(), keys, btn = plat_buttons(), i, ch;
+    touch_poll();
+    keys = touch_keys();
+    ch = keys ^ in.keys;
+    if (ch) {
+        for (i = 0; i < 16; i++)
+            if (ch >> WK[i] & 1u)
+                white(i, (int)(keys >> WK[i] & 1u), touch_vel(WK[i]), now);
+        for (i = 0; i < 11; i++)
+            if (ch >> BK[i] & 1u)
+                black(i, (int)(keys >> BK[i] & 1u));
+        in.keys = keys;
+    }
+    ch = btn ^ in.btn;
+    in.btn = btn;
+    for (i = 0; ch >> i; i++)
+        if (ch >> i & 1u) {
+            if (btn >> i & 1u)
+                press(i, now);
+            else
+                release(i);
+        }
+    holds(now);
+    encoders(now);
+    land_poll(now);
+    if (in.keep_ms)
+        keep();
+    if (in.thin_ms && now - in.thin_ms > 350u) {         /* NOTES at rest: the motif written again, as dense */
+        in.thin_ms = 0;
+        cmd(LC_FORGET, 0, 0);
+    }
+}
+void keys_now(void)
+{
+    static uint32_t last;
+    uint32_t now = plat_ms();
+    if (now - last >= 4u) {
+        last = now;
+        input();
+    }
+}
+void app_input_only(void) { input(); }
+
+/* ---- the lights: the page's button, the keys that do something; vives: the notes light their keys ---- */
+static void lights(void)
+{
+    uint32_t b = 0, db = 0, k = in.keys, dk = 0, mb = 0, mk = 0, i, m = *val(G_KEYS), age;
+    const uint8_t *p = set.land[set.k].p;
+    if (PG[ui.page].btn < NB)
+        b |= 1u << PG[ui.page].btn;
+    if (li.run)
+        b |= LED_PLAY_GREEN;
+    if (li.hold)
+        b |= 1u << B_REC;
+    for (i = 0; i < 11; i++)
+        if (li_fx >> i & 1u)
+            k |= 1u << BK[i];
+    if (ui.page == PG_DRONE || ui.page == PG_DRONE2) {
+        for (i = 0; i < 16; i++)
+            if (li.pat.held >> i & 1u)
+                k |= 1u << WK[i];
+    } else if (ui.page == PG_JOUER)
+        for (i = 0; i < NLAY; i++)
+            if (!(li_mute >> i & 1u))
+                k |= 1u << WK[i];
+    if (m) {
+        db = ((1u << NB) - 1u) & ~(1u << B_PLAY);
+        if (!li.run)
+            db |= LED_PLAY_GREEN;
+        for (i = 0; i < 16; i += 7u)
+            dk |= 1u << WK[i];                           /* the tonics */
+        for (i = 0; i < 11; i++)
+            dk |= 1u << BK[i];
+    }
+    if (m == 2u && li.run)
+        for (i = 0; i < 3; i++) {
+            static const uint8_t E[3] = {E_MOTIF, E_LEAD, E_BASS};
+            uint32_t w;
+            age = li.ms - li.last[E[i]];
+            if (!li.cnt[E[i]] || age > 500u)
+                continue;
+            for (w = 0; w < 16; w++)
+                if ((li_key_note(p, w) + 12 * set.oct - li.lastm[E[i]]) % 12 == 0 && (w < 7u) == (i != 1u))
+                    *(age < 160u ? &k : &mk) |= 1u << WK[w];
+        }
+    plat_lights(b, k, db & ~b, dk & ~k, m ? (int)m : 0);
+    plat_lights_mid(mb, mk & ~k);
+}
+
+/* ---- the frame ---- */
+static void title(void)                  /* the title, over the landscape kept last */
+{
+    ui.k = ui.sel = set.k;
+    ui.depart = 1;
+    ui.hot = -1;
+    ui.version = "v" APP_VERSION;
+    paint_init();
+    paint();
+}
+void app_splash(void)                    /* (before app_init) */
+{
+    settings_load();
+    title();
+}
+void app_ui_init(void)
+{
+    uint32_t now;
+    title();
+    now = plat_ms();
+    touch_on(1);
+    in.keys = 0;
+    in.btn = plat_buttons();
+    li_fade = 1.0f;
+    cmd(LC_RUN, 1, 0);                                   /* it plays by itself */
+    ui.depart = 1;                                       /* the title a moment more, then the forum's message */
+    in.depart_ms = now | 1u;
+    ui.page = PG_HOME;
+}
+void app_frame(void)
+{
+    uint32_t now = plat_ms(), gap = *val(G_SCR) ? 45u : 120u;
+    ui.k = set.k;
+    input();
+    lights();
+    if (now - in.frame_ms < gap)                         /* ~20 pictures a second: the sound comes first */
+        return;
+    in.frame_ms = now;
+    paint();
+}
+
+/* ---- the simulator's checks ---- */
+int app_expect(const char *what, int *got)
+{
+    static const char *const LN[NLAY] = {"n_bass", "n_motif", "n_lead", "n_drone", "n_kick"};
+    static const uint8_t LE[NLAY] = {E_BASS, E_MOTIF, E_LEAD, E_USER, E_KICK};
+    uint32_t i, v = 0;
+#define IS(s) (!strcmp(what, s))
+    if (IS("page")) *got = ui.page;
+    else if (IS("k")) *got = set.k;
+    else if (IS("sel")) *got = ui.sel;
+    else if (IS("run")) *got = li.run;
+    else if (IS("hold")) *got = li.hold;
+    else if (IS("mute")) *got = li_mute;
+    else if (IS("held")) *got = li.pat.held;
+    else if (IS("fx")) *got = (int)li_fx;
+    else if (IS("tune")) *got = li_tune;
+    else if (IS("midi")) *got = *val(G_MIDI);
+    else if (IS("step")) *got = (int)li.step;
+    else if (IS("chord")) *got = li.ci;
+    else if (IS("bass")) *got = li.bass;
+    else if (IS("opening")) *got = li.opening;
+    else if (IS("used")) *got = set.land[set.k].pat.used;
+    else if (IS("level")) *got = (int)(li.level * 1000.0f);
+    else if (IS("card")) *got = ui.card_ms != 0;
+    else if (IS("mark")) *got = ui.mark_ms ? ui.mark : 0;
+    else if (IS("dirty")) *got = in.dirty;
+    else if (IS("saves")) *got = (int)in.saves;
+    else if (IS("oct")) *got = set.oct;
+    else if (IS("bands")) *got = ui.bands;
+    else if (IS("midi_seen")) *got = (int)midi_seen;
+    else if (IS("n_user")) *got = (int)li.cnt[E_USER];
+    else if (IS("msg")) *got = ui.msg_ms != 0;
+    else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9') {
+        for (i = 1; what[i] >= '0' && what[i] <= '9'; i++)
+            v = v * 10u + (uint32_t)(what[i] - '0');
+        if (v >= NVAL)
+            return 0;
+        *got = *val(v);
+    } else {
+        for (i = 0; i < NLAY; i++)
+            if (IS(LN[i])) {
+                *got = (int)li.cnt[LE[i]];
+                return 1;
+            }
+        return 0;
+    }
+#undef IS
+    return 1;
+}

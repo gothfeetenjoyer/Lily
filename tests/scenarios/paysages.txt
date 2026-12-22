@@ -1,0 +1,48 @@
+# The eight landscapes, a minute's music in all; the choice wraps round
+wait 6000
+turn PRESET 1
+wait 5500
+expect k 1
+shot aube.png
+turn PRESET 1
+wait 5500
+expect k 2
+shot pluie.png
+turn PRESET 1
+wait 5500
+expect k 3
+shot moisson.png
+turn PRESET 1
+wait 5500
+expect k 4
+shot pylone.png
+turn PRESET 1
+wait 5500
+expect k 5
+shot vent.png
+turn PRESET 1
+wait 5500
+expect k 6
+shot nuit.png
+turn PRESET 1
+wait 5500
+expect k 7
+shot halo.png
+turn PRESET 1
+wait 5500
+expect k 0
+# turned and turned back: nothing changes
+turn PRESET 1
+turn PRESET -1
+wait 2000
+expect page 0
+expect k 0
+expect card 0
+# a button leaves the choice
+turn PRESET 2
+wait 100
+expect page 17
+tap ENV
+wait 1500
+expect page 2
+expect k 0

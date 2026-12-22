@@ -1,0 +1,122 @@
+# Every control does what the board says. Settings: pN (dsp/lily.h's order: 0-4 the levels, 5 FLÛTE, 6 LUMIÈRE, 7 TEMPO ...)
+wait 6500
+expect run 1
+expect p5 80
+turn K1 -2 300
+wait 50
+expect p5 78
+turn K4 1 300
+wait 50
+expect p6 61
+turn K2 1 300
+wait 50
+expect p3 71
+turn K3 1 300
+wait 50
+expect p4 71
+expect dirty 1
+# TEMPS: tempo, tonic, mode
+tap HOME
+turn K1 3 300
+turn K2 -1
+turn K3 1
+turn K4 -1 300
+wait 50
+expect p7 60
+expect p8 1
+expect p9 1
+expect p10 59
+turn K1 60 20
+wait 50
+expect p7 80
+turn K1 -90 20
+wait 50
+expect p7 40
+# a layer's page: its level, its flute
+tap LFO
+turn SELECT 1 300
+turn ALGO 1
+wait 50
+expect p1 71
+expect p29 2
+turn ALGO 5
+wait 50
+expect p29 3
+# BATTERIE to AUCUN: no more kick
+tap SAVE
+turn ALGO -3
+wait 400
+expect p47 0
+# the layers cut on JOUER
+tap SEL
+wait 100
+tapkey w1
+wait 60
+expect mute 2
+tapkey w4
+wait 60
+expect mute 18
+tapkey w1
+tapkey w4
+wait 60
+expect mute 0
+# the keys play, higher an octave up; notes go out over MIDI
+tap HOME
+out
+expect n_user 0
+key w0 down 100
+wait 100
+expect n_user 1
+key w0 up
+wait 100
+expect_out USB 82 31 00
+tap OCT+
+wait 60
+expect oct 1
+expect msg 1
+out
+key w0 down 100
+wait 100
+key w0 up
+wait 100
+expect_out USB 82 3D 00
+tap OCT-
+wait 60
+expect oct 0
+# the effects, on any page
+key b8 down
+wait 1500
+expect level <60
+key b8 up
+wait 60
+expect fx 0
+# PLAY: stop, start
+tap PLAY
+wait 100
+expect run 0
+tap PLAY
+wait 100
+expect run 1
+# a layer's button held: the timbre, then another pattern; the page stays the first
+press ARP
+wait 700
+expect msg 1
+wait 1200
+release ARP
+wait 60
+expect page 4
+# EDIT held: other chords
+press EDIT
+wait 700
+release EDIT
+wait 60
+expect page 14
+expect opening 0
+# TENIR: the steps stop
+tap REC
+wait 100
+expect hold 1
+expect page 0
+tap REC
+wait 60
+expect hold 0

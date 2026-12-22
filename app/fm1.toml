@@ -1,0 +1,29 @@
+# LILY's build settings (fm1-base's tools/build.py: ./build.sh)
+name = "LILY"                  # the build's files: lily.fwsc, lily-X.Y.Z.fwsc, lily_host
+id_prefix = "FM-1_5459"        # package identity, its own (5459: L I L Y on a phone's keys): dev FM-1_545900,
+                               # releases FM-1_5459XXYYZZ
+usb_manufacturer = "LILY"
+usb_product = "LILY FM-1"      # "FM-1" kept in the name, so the installer and the tools find the port
+ble = false                    # no Bluetooth (RAM, and the render's time): USB and the TRS jack
+bt_audio = false
+usb_audio_in = true            # the FM-1 recordable over USB
+usb_audio_out = false
+headphones = true
+words = "words.tsv"
+font_trim = true
+include = ["dsp"]
+o2 = ["dsp/lily.c", "ui/paint.c"]   # the engine and the drawings, at -O2
+unity_opt = "z"
+boot_pack = true
+# the site and firmware.json
+title = "Lily"
+tagline = "Une flûte lente qui se joue toute seule"
+repo = "https://github.com/gothfeetenjoyer/lily"
+licence = "MPL-2.0"
+credits = "On fm1-base by Charles Vestal and felucca-bsp, from Felucca by Leo Kuroshita (Hügelton Instruments). Letters: DotGothic16 (SIL OFL)."
+author = "Lily"
+description = "Lily turns the FM-1 into a slow generative ambient machine: breathy flutes, a drone, a sparse beat you can take away, a long reverb that climbs an octave at each turn. Eight pixel-art landscapes, four green and four blue, move with every note. Eleven effects on the black keys; the white keys play the flute, always in the scale."
+tags = ["synth", "generative", "ambient"]
+install = "https://gothfeetenjoyer.github.io/lily/"
+site = "https://gothfeetenjoyer.github.io/lily/"
+screenshot = "docs/img/riziere.png"

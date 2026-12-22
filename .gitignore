@@ -1,0 +1,10 @@
+app/build/
+app/web/
+app/felucca_font.h
+__pycache__/
+*.pyc
+/out/
+/site/
+/firmware.json
+*.fwsc
+.DS_Store

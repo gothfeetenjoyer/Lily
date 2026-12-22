@@ -1,0 +1,175 @@
+# Every page, a picture of each, green then blue
+wait 200
+shot depart.png
+expect card 0
+wait 2200
+expect card 1
+shot forum.png
+wait 3500
+expect card 0
+expect page 0
+expect run 1
+expect opening 1
+shot riziere.png
+turn K1 3
+wait 300
+shot accueil_reglages.png
+wait 3000
+tap HOME
+wait 200
+expect page 1
+shot temps.png
+turn SELECT -1
+wait 60
+expect page 0
+turn SELECT 1
+wait 60
+expect page 1
+tap HOME
+wait 60
+expect page 0
+tap ENV
+wait 400
+expect page 2
+shot drone.png
+key w2 down 90
+wait 60
+key w2 up
+key w6 down 90
+wait 60
+key w6 up
+wait 900
+expect held 68
+expect n_user 0
+shot drone_tenues.png
+tap ENV
+wait 200
+expect page 3
+shot drone_son.png
+key w2 down
+wait 60
+key w2 up
+key w6 down
+wait 60
+key w6 up
+wait 60
+expect held 0
+tap ARP
+wait 3000
+expect page 4
+shot basse.png
+tap ARP
+wait 100
+expect page 5
+shot basse_son.png
+tap LFO
+wait 1500
+expect page 6
+shot motif.png
+tap LFO
+wait 100
+expect page 7
+shot motif_son.png
+tap SEQ
+wait 12000
+expect page 8
+shot melodie.png
+tap SEQ
+wait 100
+expect page 9
+shot melodie_son.png
+tap SAVE
+wait 700
+expect page 10
+shot batterie.png
+tap SAVE
+wait 100
+expect page 11
+shot batterie_son.png
+tap FX
+wait 700
+expect page 12
+shot espace.png
+tap FX
+wait 700
+expect page 13
+shot ether.png
+tap EDIT
+wait 700
+expect page 14
+shot accords.png
+tap SEL
+wait 200
+expect page 15
+key b3 down
+wait 200
+expect fx 8
+shot jouer.png
+key b3 up
+wait 60
+expect fx 0
+tap GLO
+wait 200
+expect page 16
+shot reglages.png
+turn K1 -1
+wait 100
+expect tune 0
+turn K1 1
+wait 100
+expect tune 1
+tap GLO
+wait 100
+expect page 0
+tap REC
+wait 2000
+expect hold 1
+shot tenir.png
+tap REC
+wait 100
+expect hold 0
+# the blue
+turn PRESET 4
+wait 200
+expect page 17
+expect sel 4
+shot paysages.png
+wait 2600
+expect k 4
+shot forum_bleu.png
+wait 4000
+expect page 0
+shot pylone.png
+tap HOME
+wait 300
+shot temps_bleu.png
+tap ENV
+wait 1200
+shot drone_bleu.png
+tap ARP
+wait 1800
+shot basse_bleu.png
+tap LFO
+wait 1500
+shot motif_bleu.png
+tap SEQ
+wait 12000
+shot melodie_bleu.png
+tap SAVE
+wait 500
+shot batterie_bleu.png
+tap FX
+wait 700
+shot espace_bleu.png
+tap FX
+wait 700
+shot ether_bleu.png
+tap EDIT
+wait 700
+shot accords_bleu.png
+tap SEL
+wait 300
+shot jouer_bleu.png
+tap GLO
+wait 300
+shot reglages_bleu.png
