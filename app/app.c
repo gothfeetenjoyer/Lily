@@ -98,7 +98,8 @@ static void settings_sane(void)          /* whatever the flash held, made safe *
         for (i = 0; i < 12; i++)
             if (l->pat.mem[i / 4][i & 3] != LI_NONE)
                 l->pat.mem[i / 4][i & 3] = (int8_t)clamp(l->pat.mem[i / 4][i & 3], -14, 21);
-        l->pat.used = l->pat.used == 1u;
+        if (l->pat.used > 2u)
+            l->pat.used = 0;
         if (!l->pat.used)
             l->pat.seed = 0;
     }
@@ -117,11 +118,49 @@ static void cmd(uint32_t op, uint32_t a, uint32_t b)   /* the main loop's way in
     li_cmd(op, a, b);
     plat_unlock(l);
 }
-static void land_start(void)             /* the landscape chosen, from its beginning */
+
+/* chance: the FM-1 has no clock that runs while it is off and nothing random in it, but the readings of its keys at rest
+ * (lib/sense.c, before each touch) carry the converter's noise, and nobody presses anything at the same instant twice */
+static uint32_t pot = 0x4C494C59u;
+static void stir(uint32_t x)
 {
+    pot = (pot ^ x) * 0x9E3779B1u;
+    pot ^= pot >> 15;
+}
+static void stir_noise(void)
+{
+    const uint8_t *b = (const uint8_t *)sn_key;
+    uint32_t i, x = 0;
+    for (i = 0; i < sizeof sn_key; i++)
+        x = x * 31u + b[i];
+    stir(x);
+#ifndef PLAT_HOST                                        /* (a scenario plays the same twice) */
+    stir(plat_ticks24());
+    stir((uint32_t)plat_battery_raw());
+#else
+    stir(plat_ms());
+#endif
+}
+static uint32_t seed_new(void)           /* 1..65535, never the last one */
+{
+    uint32_t s;
+    do {
+        stir_noise();
+        s = (pot ^ pot >> 16) & 0xFFFFu;
+    } while (!s || s == li_seed);
+    return s;
+}
+static void land_start(int piece, uint32_t s)   /* the landscape chosen, from its beginning, from the seed s (0: another);
+                                                 * piece: its written one */
+{
+    static const li_pat_t WRITTEN = {.used = 2};
     land_t *l = &set.land[set.k];
-    uint32_t q = plat_lock();
-    li_landscape(set.k, l->p, l->pat.used ? &l->pat : 0);
+    uint32_t q;
+    if (!s)
+        s = seed_new();
+    q = plat_lock();
+    li_seed = s;
+    li_landscape(set.k, l->p, piece ? &WRITTEN : l->pat.used ? &l->pat : 0);
     li_cmd(LC_HELD, l->held, 0);
     plat_unlock(q);
 }
@@ -181,8 +220,8 @@ void app_init(void)
     li_init();
     li_tune = set.glob[0];
     li_set_params(set.land[set.k].p);
-    li_fade = 0.0f;
-    land_start();
+    li_fade = 0.0f;                          /* (it begins once the keys' noise has been heard: app_frame) */
+    li_landscape(set.k, set.land[set.k].p, 0);
     plat_usb_audio_full(1);                  /* the computer records at full level, MASTER is the speaker's */
 }
 

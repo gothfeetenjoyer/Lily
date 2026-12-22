@@ -11,12 +11,12 @@ CC="${CC:-cc}"
 "$CC" -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wfloat-conversion -Iapp/dsp -c app/dsp/lily.c -o "$OUT/lily.o"
 "$CC" -std=c99 -O2 -Wall -Wextra -Iapp/dsp tests/engine/test_engine.c "$OUT/lily.o" -lm -o "$OUT/test_engine"
 "$CC" -std=c99 -O2 -Wall -Iapp/dsp tests/engine/render.c "$OUT/lily.o" -lm -o "$OUT/render"
-for i in 0 1 2 3; do                      # its four parts at once
+for i in 0 1 2 3 4 5; do                      # its six parts at once
     "$OUT/test_engine" $i > "$OUT/part$i.log" 2>&1 &
     eval "p$i=\$!"
 done
 rc=0
-for i in 0 1 2 3; do
+for i in 0 1 2 3 4 5; do
     eval "wait \$p$i" || rc=1
     cat "$OUT/part$i.log"
 done

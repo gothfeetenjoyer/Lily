@@ -81,6 +81,7 @@ static const opening_t OPEN[2] = {
 
 static struct {
     uint32_t rng, k;                     /* the writer's dice; the landscape */
+    uint32_t st, sown;                   /* the motif's way of moving (ST_*); a piece from a seed (0: as the landscape is written) */
     const opening_t *op;                 /* its written opening, while it lasts */
     uint8_t opi, hold, alt, lead_on;     /* the opening's next melody note; bars before a new motif; a bar in two silent */
     int32_t lead_t;                      /* sixteenths before the melody's next move */
@@ -90,6 +91,12 @@ static struct {
 
 static uint32_t ri(uint32_t n) { return (lm_rand(&g.rng) >> 8) % n; }
 static int chance(int32_t pc) { return (int32_t)ri(100) < pc; }
+static uint32_t spread(uint32_t x)       /* a small seed -> the dice, far from its neighbours' */
+{
+    x = (x + 0x4C494C59u) * 0x9E3779B1u;
+    x = (x ^ x >> 15) * 0x85EBCA77u;
+    return (x ^ x >> 13) | 1u;
+}
 
 /* the five-note scale the motif and the melody walk on, as degrees */
 static int32_t penta(uint32_t mode, int32_t i)
@@ -132,9 +139,16 @@ static void new_window(const uint8_t *p, int all)        /* the next eight chord
     li_pat_t *q = &li.pat;
     if (all || chance(p[P_BCHG] * 2)) {
         if (p[P_WALK] == 0 || (p[P_WALK] == 1 && ri(2))) {
-            uint32_t a = ri(4), b = ri(4);
+            uint32_t a = ri(4), b = ri(4), ka = g.k, kb = g.k, r = 0;
+            if (g.sown) {                                /* a neighbour's chords too, begun anywhere */
+                if (chance(40))
+                    ka = (g.k & 4u) | ri(4);
+                if (chance(40))
+                    kb = (g.k & 4u) | ri(4);
+                r = chance(35) ? ri(4) : 0u;
+            }
             for (i = 0; i < n; i++)
-                q->win[i] = PAY[g.k].prog[i < 4 ? a : b][i & 3];
+                q->win[i] = PAY[i < 4 ? ka : kb].prog[i < 4 ? a : b][(i + r) & 3u];
         } else {
             q->win[0] = PAY[g.k].prog[ri(4)][0];
             for (i = 1; i < n; i++)
@@ -165,11 +179,24 @@ static void new_cell(const uint8_t *p)
     static const uint8_t RRY[3][4] = {{0, 3, 6, 10}, {0, 4, 8, 12}, {2, 5, 8, 11}};
     static const int8_t S[6] = {1, -1, 2, -1, 1, -2};
     int8_t *c = li.pat.cell;
-    uint32_t i, n = cell_len(p), st = PAY[g.k].style, a, b;
+    uint32_t i, n = cell_len(p), st = g.st, a, b;
     int32_t d = p[P_MDENS], q, l = PAY[g.k].lift;
     for (i = 0; i < 16; i++)
         c[i] = LI_NONE;
-    if (st == ST_FALL) {
+    if (g.sown && chance(60)) {                          /* a motif of its own: where it falls, then how it moves */
+        uint32_t on[5], k = st == ST_FEW ? 2 : 3 + ri(2), at = ri(3), gap = n / k;
+        for (i = 0; i < k; i++) {
+            on[i] = at;
+            at += gap - 1u + ri(3);
+        }
+        q = st == ST_FALL ? 6 + (int32_t)ri(4) : st == ST_RISE ? 1 + (int32_t)ri(4) : 3 + (int32_t)ri(4);
+        for (i = 0; i < k; i++) {
+            if (on[i] < n)
+                c[on[i]] = (int8_t)penta(p[P_MODE], q + l);
+            q += st == ST_FALL ? -1 - (int32_t)ri(2) : st == ST_RISE ? 1 + (int32_t)ri(2) : S[ri(6)];
+            q = q < 1 ? 2 : q > 9 ? 8 : q;
+        }
+    } else if (st == ST_FALL) {
         a = ri(6);
         b = ri(3);
         for (i = 0; i < 3; i++)
@@ -228,7 +255,7 @@ static void tweak_cell(const uint8_t *p)                 /* one note of the moti
 static void new_phrase(const uint8_t *p)                 /* one to four notes: remembered, or new */
 {
     int8_t (*m)[4] = li.pat.mem;
-    uint32_t i, k = ri(3), st = PAY[g.k].style;
+    uint32_t i, k = ri(3), st = g.st;
     static const int8_t PL[4][2] = {{11, 10}, {10, 8}, {9, 8}, {11, 9}};
     if (m[k][0] != LI_NONE && chance(p[P_LMEM])) {
         for (i = 0; i < 4; i++)
@@ -236,7 +263,7 @@ static void new_phrase(const uint8_t *p)                 /* one to four notes: r
     } else {
         for (i = 0; i < 4; i++)
             g.ph[i] = LI_NONE;
-        if (st == ST_FALL) {
+        if (st == ST_FALL && !(g.sown && ri(2))) {
             i = ri(4);
             g.ph[0] = PL[i][0];
             g.ph[1] = PL[i][1];
@@ -352,7 +379,7 @@ static void lead_step(const uint8_t *p)                  /* the melody: phrases,
     if (--g.lead_t > 0)
         return;
     if (g.lead_on) {
-        if (g.ph_i < g.ph_n && !(PAY[g.k].style == ST_WALK && ri(2))) {   /* the phrase goes on, tied */
+        if (g.ph_i < g.ph_n && !(g.st == ST_WALK && ri(2))) {   /* the phrase goes on, tied */
             v_note(L_MELO, 0, (uint32_t)(b + li_semi(p[P_MODE], g.ph[g.ph_i++])), PAY[g.k].gl);
             g.lead_t = 6 + 2 * (int32_t)ri(4);
             return;
@@ -395,7 +422,7 @@ static void motif_step(const uint8_t *p)
     li.mlen = (uint8_t)n;
     li.mi = (uint8_t)(n == 16u ? s & 15u : s % n);
     rest = g.op ? (int)(g.op->rest >> (bar % 24u) & 1u)
-         : PAY[g.k].style == ST_FALL ? (bar & 3u) == 3u : g.alt && (bar & 1u);
+         : g.st == ST_FALL ? (bar & 3u) == 3u : g.alt && (bar & 1u);
     d = li.pat.cell[li.mi];
     if (d != LI_NONE && !rest)
         v_note(L_MOTIF, 0, (uint32_t)(b + li_semi(p[P_MODE], d)), PAY[g.k].go);
@@ -422,9 +449,15 @@ static void gen_step(const uint8_t *p)                   /* a sixteenth begins *
     drum_step(p, k);
 }
 
+static void sow_style(void)              /* a seed's motif moves as the landscape's, or as another's */
+{
+    g.sown = 1;
+    if (chance(45))
+        g.st = ri(4);
+}
 static void gen_reset(uint32_t k, const uint8_t *p, const li_pat_t *pat)   /* a landscape begins */
 {
-    uint32_t i;
+    uint32_t i, piece;
     g.k = k < NPAY ? k : 0;
     g.lead_on = g.ph_n = g.ph_i = g.opi = g.alt = 0;
     g.sing = 0;
@@ -434,20 +467,42 @@ static void gen_reset(uint32_t k, const uint8_t *p, const li_pat_t *pat)   /* a 
     li.step = 0;
     li.ci = 0;
     li.sph = 0.0f;
-    if (pat && pat->used) {
+    g.sown = 0;
+    g.st = PAY[g.k].style;
+    if (pat && pat->used == 1u) {                        /* kept: it begins as it was, then goes its own way */
         li.pat = *pat;
         g.rng = li.pat.seed | 1u;
+        if (li.pat.seed <= 0xFFFFu) {
+            g.rng = spread(li.pat.seed);
+            sow_style();
+        }
+        if (li_seed)
+            g.rng = spread(li_seed ^ 0x5A5Au);
         return;
     }
     li.pat.used = 0;
     li.pat.held = 0;
     for (i = 0; i < 12; i++)
         li.pat.mem[i / 4][i & 3] = LI_NONE;
+    piece = (g.k & 3u) == 0u && p[P_DUR] == 0 && p[P_BLOOP] == 1 && p[P_MSTEP] == 3 && !p[P_LOOP];
+    if (li_seed && !(piece && pat && pat->used == 2u)) {     /* sown: chords, motif, melody, all from it */
+        li.pat.seed = li_seed & 0xFFFFu;
+        g.rng = spread(li.pat.seed);
+        sow_style();
+        new_window(p, 1);
+        new_cell(p);
+        return;
+    }
     if (!li.pat.seed)
         li.pat.seed = 0x4C494C59u;                       /* "LILY" */
     li.pat.seed = li.pat.seed * 1664525u + 1013904223u;
     g.rng = li.pat.seed | 1u;
-    if ((g.k == 0u || g.k == 4u) && p[P_DUR] == 0 && p[P_BLOOP] == 1 && p[P_MSTEP] == 3 && !p[P_LOOP]) {
+    if (li_seed) {                                       /* the written piece, and the seed's music after it */
+        li.pat.seed = li_seed & 0xFFFFu;
+        g.rng = spread(li.pat.seed);
+        sow_style();
+    }
+    if (piece) {
         g.op = &OPEN[g.k == 4u];
         for (i = 0; i < 8; i++) {
             li.pat.win[i] = g.op->win[0][i];

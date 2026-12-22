@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* LILY's engine, checked: the level and the notes of the eight landscapes, the openings, every effect, whatever a save
- * may hold, notes let go. */
+ * may hold, notes let go, and the seeds: the same one the same music, another another. */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,6 +12,7 @@ static int bad;
 static uint8_t par_[NP];
 static int32_t lr[2 * LI_BLOCK];
 static int on_[16][128], ons;            /* the MIDI notes sounding */
+static uint32_t tune_, tune_n;           /* the bass, motif and melody notes that came, as one number; how many */
 
 static double run(float seconds, float *peak)    /* the mean level (dB of full scale) */
 {
@@ -32,6 +33,10 @@ static double run(float seconds, float *peak)    /* the mean level (dB of full s
             if ((st & 0xF0u) == 0x90u && v && (st & 15u) != 9u) {
                 on_[st & 15u][d]++;
                 ons++;
+                if ((st & 15u) < 3u) {
+                    tune_ = (tune_ ^ (d + 128u * (st & 15u))) * 16777619u;
+                    tune_n++;
+                }
             } else if ((st & 0xF0u) == 0x80u) {
                 on_[st & 15u][d]--;
                 CHECK(on_[st & 15u][d] >= 0, "a note off with no note: channel %u note %u", st & 15u, d);
@@ -49,7 +54,40 @@ static void load(uint32_t k, const li_pat_t *q)
     li_fade = 1.0f;
 }
 
-int main(int argc, char **argv)          /* 0, 1: four landscapes each; 2: the rest; 3: the storm; none: all */
+static void sown(uint32_t from)          /* four landscapes, seven seeds each */
+{
+    static const uint32_t S[7] = {1, 2, 3, 0x4F2A, 0x8000, 0xFFFE, 0xFFFF};
+    uint32_t k, i, j, h[7], n, first;
+    float pk;
+    double lv;
+    for (k = from; k < from + 4u; k++) {
+        for (i = 0; i < 7; i++) {
+            li_seed = S[i];
+            load(k, 0);
+            tune_ = tune_n = 0;
+            first = li.cnt[E_LEAD];
+            lv = run(45.0f, &pk);
+            h[i] = tune_;
+            n = tune_n;
+            CHECK(li.pat.seed == S[i] && !li.opening, "landscape %u: seed %u, not %u", k, li.pat.seed, S[i]);
+            CHECK(lv > -25.0 && lv < -11.0 && pk < 0.98f, "landscape %u seed %u: %.1f dB, peak %.2f", k, S[i], lv, (double)pk);
+            CHECK(n > 14, "landscape %u seed %u: %u notes", k, S[i], n);
+            for (j = 0; j < 16; j++)
+                CHECK(li.pat.cell[j] == LI_NONE || (li.pat.cell[j] >= -14 && li.pat.cell[j] <= 21), "a motif too far: %d", li.pat.cell[j]);
+            for (j = 0; j < i; j++)
+                CHECK(h[j] != h[i], "landscape %u: seeds %u and %u, the same music", k, S[j], S[i]);
+            printf("landscape %u seed %5u: %.1f dB, %u notes, %u melody\n", k, S[i], lv, n, li.cnt[E_LEAD] - first);
+        }
+        li_seed = S[3];
+        load(k, 0);
+        tune_ = 0;
+        run(45.0f, &pk);
+        CHECK(tune_ == h[3], "landscape %u: the same seed, another music", k);
+    }
+    li_seed = 0;
+}
+
+int main(int argc, char **argv)          /* 0, 1: four landscapes each; 2: the rest; 3: the storm; 4, 5: the seeds; none: all */
 {
     int only = argc > 1 ? atoi(argv[1]) : -1;
     uint32_t k, i, j;
@@ -57,6 +95,10 @@ int main(int argc, char **argv)          /* 0, 1: four landscapes each; 2: the r
     double lv;
     li_init();
     li_cmd(LC_RUN, 1, 0);
+    if (only >= 4) {
+        sown(only == 4 ? 0 : 4);
+        goto done;
+    }
     for (k = 0; k < NPAY; k++) {                         /* each landscape, two minutes */
         uint32_t c0 = li.cnt[E_BASS], m0 = li.cnt[E_MOTIF], l0 = li.cnt[E_LEAD], n, t0 = li.ms;
         if (only >= 0 && only != (int)k / 4)
@@ -190,6 +232,10 @@ storm:
             if (i != 3)                                  /* (the drone's notes go with its layer) */
                 k += on_[i][j] != 0;
     CHECK(k == 0, "%u MIDI notes never let go", k);
+    if (only < 0) {
+        sown(0);
+        sown(4);
+    }
 done:
     printf("%s, %d notes out over MIDI\n", bad ? "FAILED" : "engine: all well", ons);
     return bad != 0;

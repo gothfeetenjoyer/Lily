@@ -64,6 +64,13 @@ static char *num(uint32_t v, char *b)
     *b = 0;
     return b;
 }
+void paint_hex(uint32_t v, char *b)
+{
+    int32_t i;
+    for (i = 0; i < 4; i++)
+        b[i] = "0123456789ABCDEF"[v >> (12 - 4 * i) & 15u];
+    b[4] = 0;
+}
 static const char *knob_text(const knob_t *k, char *b)
 {
     uint32_t v = *val(k->id);
@@ -790,6 +797,11 @@ static void page_temps(void)
     for (i = 0; i < 4; i++) {
         box(8 + i * 8, 70, 5, 5, R->ink);
         box(9 + i * 8, 71, 3, 3, z.play && (int32_t)wrapf(z.be, 4.0f) == i ? R->hit : z.w ? 3 : 2);
+    }
+    if (li.pat.seed - 1u < 0xFFFFu && li_fade > 0.0f) {  /* the seed all this grew from (not while another comes) */
+        char t[16] = "GRAINE ";
+        paint_hex(li.pat.seed, t + 7);
+        chip(t, 7, 80, 0);
     }
 }
 

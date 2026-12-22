@@ -7,19 +7,38 @@ message du forum s'écrit, puis le paysage joue sans toi. Tout le reste de ce ma
 
 Pour l'installer : **[gothfeetenjoyer.github.io/Lily](https://gothfeetenjoyer.github.io/Lily/)**, dans Chrome ou Edge.
 
-## En trois gestes
+## En quatre gestes
 
 1. **Tourne PRESETS** pour changer de paysage. Reste une seconde dessus : le son s'en va, puis revient ailleurs.
 2. **Joue les touches blanches** : c'est une flûte par-dessus la musique, toujours dans la gamme.
 3. **Appuie sur une touche noire** : un effet, tant que tu la tiens.
+4. **Tiens PLAY** une petite seconde : elle tire une autre graine, et invente autre chose.
 
 Si tu t'es perdu, tiens **HOME** deux secondes : le paysage redevient comme au premier jour (« c'est oublié. »).
+
+## Les graines
+
+Rien n'est enregistré : Lily compose à mesure, à partir d'une **graine**, un numéro tiré au hasard. Elle en tire une
+nouvelle chaque fois que tu l'allumes et chaque fois que tu changes de paysage. Accords, motif et mélodie en sortent, et
+continuent de changer tant que ça joue.
+
+**PLAY tenu** (un peu plus d'une demi-seconde) va plus loin : la graine choisit aussi la tonique, le mode, le tempo, les
+flûtes, la matière du drone et l'allure du motif. Les volumes et l'espace ne bougent pas, et un paysage sans
+batterie reste sans batterie. Le numéro s'affiche, et il est ensuite écrit sur la page Temps.
+
+- Si une graine te plaît, tiens **GLO** : elle est gardée, et ce paysage recommencera dessus. Ensuite la musique continue
+  à sa façon, jamais deux fois pareil.
+- Pour changer une seule couche, tiens son bouton 1,5 s.
+- **Rizière** et **Pylône** ont aussi un morceau écrit, de près de deux minutes : la page d'installation en joue le
+  début. Tiens **HOME** deux secondes dans ce paysage pour l'entendre ; la graine prend la suite.
+
+![Une graine](docs/img/graine.png) ![Son numéro sur la page Temps](docs/img/graine_temps.png)
 
 ## Les boutons
 
 | Bouton | Appuyé | Tenu |
 |---|---|---|
-| **PLAY** | elle s'arrête, elle repart | |
+| **PLAY** | elle s'arrête, elle repart | ½ s : **une autre graine**, donc une autre musique |
 | **REC** | **tenir** : tout se fige, l'écho tourne sur lui-même. Encore une fois pour repartir | |
 | **HOME** | le paysage ; encore : le temps | 2 s : le paysage redevient comme au départ |
 | **ENV** | le drone | ½ s : timbre retouché ; 1,5 s : drone déplacé |
@@ -97,7 +116,7 @@ réglages quand tu en changes ; ils ne survivent à l'extinction que si tu les *
 **Accueil** (HOME) : FLÛTE (toutes les flûtes ensemble), DRONE, BATT., LUMIÈRE (du sombre au clair).
 
 **Temps** (HOME, deux fois) : TEMPO (40 à 80), TONIQUE, MODE (majeur, mineur, dorien, lydien, penta), CALME (plus il est
-haut, plus il y a de vide).
+haut, plus il y a de vide). Le numéro de la graine est écrit au-dessus.
 
 **Drone** (ENV), ALGORITHM : souffle, shō, cordes, verre, terre.
 COULEUR, AIR, LARGEUR, DÉRIVE ; puis ATTAQUE, RELÂCHE, RÉVERBE, ÉCHO.

@@ -41,7 +41,7 @@ typedef struct {
     int8_t cell[16];                     /* the motif: a degree a step, LI_NONE: a rest */
     int8_t mem[3][4];                    /* the melody's last phrases */
     uint16_t held;                       /* the drone's held notes: bit k = the scale's k-th degree */
-    uint8_t used, rsv;
+    uint8_t used, rsv;                   /* 1: as it was when kept; 2: the landscape's written piece (Riziere, Pylone) */
 } li_pat_t;
 #define LI_NONE (-99)
 
@@ -74,6 +74,8 @@ typedef struct {
 } li_state_t;
 extern li_state_t li;
 extern volatile uint32_t li_fx;          /* effects held: bit X_* */
+extern volatile uint32_t li_seed;        /* the next piece's seed, 1..65535: the same seed on the same settings, the same
+                                          * music; 0: the landscape's written piece (the tests, the site's extracts) */
 extern volatile uint8_t li_mute;         /* layers cut: bit L_* */
 extern volatile uint8_t li_tune;         /* 0: 432 Hz, 1: 440, 2: 442 */
 extern volatile float li_fade;           /* 0: the music goes down (a landscape changes), 1: up */

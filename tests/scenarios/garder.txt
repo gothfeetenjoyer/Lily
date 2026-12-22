@@ -42,7 +42,9 @@ press HOME
 wait 2200
 expect mark 2
 release HOME
-wait 1500
+wait 1900
+shot oublie.png
+wait 100
 expect p7 57
 expect held 0
 expect opening 1

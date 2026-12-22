@@ -12,6 +12,11 @@ Chou-Chou's "Arabesque"; the screens are pixel-art landscapes that move with the
   (`LC_*`), `li_fx` (`X_*`), `li_mute`, `li_fade` and the landscape's settings (`P_*`). `li.log`, `li.last`, `li.cnt`:
   the events (`E_*`) the drawings move to. `LI_DEFAULT`: the eight landscapes. Rizière and Pylône open with a written
   piece (`LEAD_V`, `LEAD_B`), approved by the person: leave it as it is.
+- The seeds (the person asked for a true generator): `li_seed`, 1..65535, everything in `gen_reset` grows from it; the
+  same seed on the same settings is the same music. 0 is the old way (the written piece, the site's extracts, the first
+  tests): its output must not change. `app.c`'s `seed_new()` draws from the noise of the keys at rest (`sn_key`), since
+  the FM-1 has no clock when off: at each start (after 400 ms), landscape and PLAY held (`sow()` in `input.c`: the
+  settings too). `pat.used`: 1 kept, 2 the written piece (HOME held).
 - `app/ui/paint.c` (at -O2: `draw.c`, `scenes.c`, `pages.c`): a scene of 120x120 in 16 colours, doubled, DotGothic16
   letters over it, sent by bands of 24 rows, only those that changed. `PG[]` is the table of the pages and knobs.
 - `app/ui/input.c`: buttons, knobs, keys, lights, the change of landscape, what is kept.

@@ -10,6 +10,10 @@ static struct {
     uint8_t sounding[16];                /* a white key plays the flute (0: it does something else) */
     uint32_t enc_ms[NE];
     uint32_t load_ms, pick_ms, thin_ms;  /* a landscape waits for the silence; one is being chosen; NOTES turned */
+    uint32_t start_ms;                   /* just switched on: the music begins in a moment */
+    uint32_t sown;                       /* PLAY held: the seed it drew, until the sound is down */
+    uint8_t piece;                       /* the landscape's written piece, next */
+    uint8_t go;                          /* PLAY went down on silence: up, it plays */
     uint32_t depart_ms;                  /* the title is up since */
     uint32_t keep_ms;                    /* GLO held: kept as soon as the sound is down */
     uint8_t back;                        /* the page before PAYSAGES */
@@ -39,6 +43,70 @@ void app_say(const char *a, const char *b)
 }
 void paint_blit(uint32_t y, uint32_t h, const uint16_t *px) { lcd_blit(0, y, 240, h, px); }
 
+static uint32_t roll(uint32_t n)
+{
+    dice ^= dice << 13;
+    dice ^= dice >> 17;
+    dice ^= dice << 5;
+    return (dice >> 7) % n;
+}
+
+/* ---- PLAY held: another seed. It draws the piece whole: the key, the pace, the flutes, the drone's matter, how the
+ * chords walk, from the landscape as it came, then the engine writes the music from the same number. What is left alone:
+ * the levels, the space, and the drum where there is none ---- */
+static void sow(uint32_t s)               /* the settings from the seed; the sound is down */
+{
+    static const uint8_t GREEN[4] = {MO_MAJ, MO_MAJ, MO_LYD, MO_PENTA}, BLUE[4] = {MO_MIN, MO_MIN, MO_MIN, MO_DOR};
+    static const uint8_t FLUTE[6] = {FL_SOUFFLE, FL_SOUFFLE, FL_PURE, FL_PURE, FL_BANDE, FL_BAMBOU};
+    static const uint8_t STEP[8] = {3, 3, 3, 3, 1, 1, 2, 0}, LOOP[8] = {1, 1, 1, 1, 2, 2, 2, 0}, WALK[8] = {1, 1, 1, 1, 1, 2, 2, 0};
+    static const uint8_t OCT[8] = {1, 1, 1, 1, 1, 1, 0, 0}, TIME[4] = {1, 1, 3, 2};
+    uint32_t k = set.k, blue = k >> 2, own = dice, q;
+    const uint8_t *d = LI_DEFAULT[k];
+    uint8_t *p = set.land[k].p;
+    dice = (s * 0x9E3779B1u ^ k * 0x85EBCA77u) | 1u;
+    for (q = 0; q < 8u; q++)
+        (void)roll(2);
+    q = plat_lock();
+    p[P_ROOT] = (uint8_t)roll(12);
+    p[P_MODE] = roll(10) < 4u ? d[P_MODE] : (blue ? BLUE : GREEN)[roll(4)];
+    p[P_TEMPO] = (uint8_t)clamp((int32_t)d[P_TEMPO] + (int32_t)roll(13) - 6, 40, 80);
+    p[P_CALM] = (uint8_t)clamp((int32_t)d[P_CALM] + (int32_t)roll(25) - 12, 0, 100);
+    p[P_DMAT] = (uint8_t)roll(NDM);
+    p[P_DCOL] = (uint8_t)clamp((int32_t)d[P_DCOL] + (int32_t)roll(25) - 12, 0, 100);
+    p[P_BFL] = FLUTE[roll(6)];
+    p[P_MFL] = FLUTE[roll(6)];
+    p[P_LFL] = FLUTE[roll(6)];
+    p[P_BLOOP] = LOOP[roll(8)];
+    p[P_MDENS] = (uint8_t)(28u + roll(22));
+    p[P_MOCT] = OCT[roll(8)];
+    p[P_MSTEP] = STEP[roll(8)];
+    p[P_LPHR] = (uint8_t)(24u + roll(26));
+    p[P_LOCT] = OCT[roll(8)];
+    p[P_ETIME] = TIME[roll(4)];
+    p[P_WALK] = WALK[roll(8)];
+    p[P_DUR] = roll(4) ? 0 : 1;
+    p[P_NAT] = (uint8_t)(blue + roll(2));
+    p[P_WIDE] = (uint8_t)(30u + roll(35));
+    if (d[P_TKIND] != BT_AUCUN && p[P_TKIND] != BT_AUCUN)
+        p[P_TKIND] = (uint8_t)(1u + roll(3));
+    set.land[k].pat.used = 0;
+    plat_unlock(q);
+    dice = own;
+    in.dirty = 1;
+}
+
+static void sow_go(uint32_t now)
+{
+    char t[5];
+    li_fade = 0.0f;
+    li.hold = 0;
+    in.sown = seed_new();
+    in.go = 2;
+    in.load_ms = now | 1u;
+    paint_hex(in.sown, t);
+    word("GRAINE", t);
+}
+
 /* ---- the landscape changes: the sound goes down, the forum speaks, the next one comes up ---- */
 static void land_go(uint32_t k)
 {
@@ -49,6 +117,7 @@ static void land_go(uint32_t k)
     li_mute = 0;
     in.load_ms = now | 1u;
     in.pick_ms = 0;
+    in.sown = 0;
     if (li.hold)
         li.hold = 0;
     ui.card_ms = now | 1u;
@@ -60,8 +129,25 @@ static void land_poll(uint32_t now)
 {
     if (in.load_ms && now - in.load_ms > 700u) {
         in.load_ms = 0;
-        land_start();
+        if (in.sown)
+            sow(in.sown);
+        land_start(in.piece, in.sown);
+        in.piece = 0;
+        in.sown = 0;
         li_fade = 1.0f;
+        if (in.go == 2u) {
+            in.go = 0;
+            cmd(LC_RUN, 1, 0);
+        }
+    }
+    if (in.start_ms) {
+        stir_noise();
+        if (now - in.start_ms > 400u) {
+            in.start_ms = 0;
+            land_start(0, 0);
+            li_fade = 1.0f;
+            cmd(LC_RUN, 1, 0);                           /* it plays by itself */
+        }
     }
     if (in.depart_ms && now - in.depart_ms > 1800u) {
         in.depart_ms = 0;
@@ -92,11 +178,9 @@ static void keep(void)                   /* (called again until the sound is dow
     in.keep_ms = 0;
     q = plat_lock();
     l->pat = li.pat;
-    l->pat.used = li.opening ? 0 : 1;
+    l->pat.used = li.opening ? 2 : 1;                    /* (the written piece: it will play it again) */
     plat_unlock(q);
     l->held = li.pat.held;
-    if (!l->pat.used)
-        l->pat.seed = 0;
     if (plat_store_save(OBJ_SETTINGS, &set, sizeof set) == 0) {
         in.dirty = 0;
         in.saves++;
@@ -108,13 +192,6 @@ static void keep(void)                   /* (called again until the sound is dow
 }
 
 /* ---- a layer's button held: its timbre moves a little; longer: it writes something else ---- */
-static uint32_t roll(uint32_t n)
-{
-    dice ^= dice << 13;
-    dice ^= dice >> 17;
-    dice ^= dice << 5;
-    return (dice >> 7) % n;
-}
 static void retouch(uint32_t layer)
 {
     static const uint8_t T[NLAY][5] = {{P_BAIR, P_BLOW, P_BREV, P_BECH, P_BFL}, {P_MAIR, P_MATT, P_MREV, P_MECH, P_MFL},
@@ -185,7 +262,7 @@ static void encoders(uint32_t now)
     }
     if ((d = plat_enc(EN_ALGO)) != 0 && p->nalgo)
         set_val(p->algo, *val(p->algo) + d);
-    if ((d = plat_enc(EN_PRESET)) != 0 && !in.load_ms) {
+    if ((d = plat_enc(EN_PRESET)) != 0 && (!in.load_ms || in.sown)) {
         if (ui.page != PG_PAYS) {
             in.back = ui.page;
             ui.page = PG_PAYS;
@@ -220,8 +297,11 @@ static void press(uint32_t b, uint32_t now)
         in.depart_ms = 0;
         ui.depart = 0;
     }
-    if (b == B_PLAY)
-        cmd(li.run ? LC_STOP : LC_RUN, 1, 0);
+    if (b == B_PLAY) {
+        in.go = !li.run;                                 /* (it starts on the way up: held, it sows) */
+        if (li.run)
+            cmd(LC_STOP, 0, 0);
+    }
     else if (b == B_REC) {                               /* TENIR: the echo keeps what it has */
         li.hold = !li.hold;
         ui.frost_ms = now;
@@ -248,6 +328,11 @@ static void release(uint32_t b)
     if (b == B_GLO && in.down_ms[b] && !in.held[b]) {
         ui.page = ui.page == PG_REGL ? PG_HOME : PG_REGL;
         ui.hot = -1;
+    } else if (b == B_PLAY) {
+        if (in.go == 1u && !in.held[b])
+            cmd(LC_RUN, 1, 0);
+        if (in.go == 1u)
+            in.go = 0;
     } else if (in.toggle && !in.held[b] && PG[ui.page].btn == b)
         ui.page++;
     in.toggle = 0;
@@ -261,12 +346,17 @@ static void holds(uint32_t now)
         if (!in.down_ms[b])
             continue;
         t = now - in.down_ms[b];
-        if (b == B_GLO && t >= 500u && !in.held[b]) {
+        if (b == B_PLAY && t >= 600u && !in.held[b]) {
+            in.held[b] = 1;
+            if (!in.load_ms && !in.start_ms)
+                sow_go(now);
+        } else if (b == B_GLO && t >= 500u && !in.held[b]) {
             in.held[b] = 1;
             keep();
         } else if (b == B_HOME && t >= 2000u && !in.held[b]) {   /* the landscape as it came */
             in.held[b] = 1;
             land_default(set.k);
+            in.piece = 1;
             in.dirty = 1;
             land_go(set.k);
             ui.card_ms = 0;
@@ -513,8 +603,7 @@ void app_ui_init(void)
     touch_on(1);
     in.keys = 0;
     in.btn = plat_buttons();
-    li_fade = 1.0f;
-    cmd(LC_RUN, 1, 0);                                   /* it plays by itself */
+    in.start_ms = now | 1u;
     ui.depart = 1;                                       /* the title a moment more, then the forum's message */
     in.depart_ms = now | 1u;
     ui.page = PG_HOME;
@@ -564,6 +653,12 @@ int app_expect(const char *what, int *got)
     else if (IS("midi_seen")) *got = (int)midi_seen;
     else if (IS("n_user")) *got = (int)li.cnt[E_USER];
     else if (IS("msg")) *got = ui.msg_ms != 0;
+    else if (IS("seed")) *got = (int)li.pat.seed;
+    else if (IS("other")) {                              /* another seed than when it was last asked */
+        static uint32_t was;
+        *got = li.pat.seed != was;
+        was = li.pat.seed;
+    }
     else if (IS("lit")) *got = (int)in.lit;
     else if (IS("flashes")) *got = (int)in.flashes;
     else if (IS("soft")) *got = (int)in.soft;

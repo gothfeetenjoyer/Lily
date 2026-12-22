@@ -8,6 +8,7 @@
 #define APP_SPLASH_RGB RGB(246, 245, 241)
 #define APP_BLOCK 256u                   /* frames per audio block: 5.8 ms at 44.1 kHz */
 #define APP_CANVAS_PX (240u * 72u)       /* the screen goes out in bands (ui/draw.c); the platform's own screens too */
+#define APP_BATTERY_RAW                  /* (its noise, for the seeds) */
 #define APP_TOUCH                        /* the keys' velocity (lib/touch.h): the flute is blown harder */
 
 /* the store. An FM-1 that goes from one firmware to another keeps each one's saves: never TAWA's offsets

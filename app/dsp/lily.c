@@ -10,6 +10,7 @@
 li_state_t li LI_POOL;
 volatile uint32_t li_fx;
 volatile uint8_t li_mute, li_tune = 1;
+volatile uint32_t li_seed;
 volatile float li_fade = 1.0f;
 static const uint8_t *volatile par = LI_DEFAULT[0];
 static uint32_t nrng = 0x1234567u;       /* the noises' dice (the writer has its own) */

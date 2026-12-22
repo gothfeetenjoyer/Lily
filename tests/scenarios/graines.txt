@@ -1,0 +1,88 @@
+# A generator: another seed at each start, each landscape, each PLAY held; the written piece when HOME is held
+wait 300
+expect run 0
+wait 400
+expect run 1
+expect opening 0
+expect seed >0
+expect other 1
+expect other 0
+wait 6000
+# PLAY held: its number, then other music, from the landscape as it came
+press PLAY
+wait 100
+expect run 0
+wait 600
+expect msg 1
+shot graine.png
+release PLAY
+wait 900
+expect run 1
+expect other 1
+expect opening 0
+expect dirty 1
+expect p7 >50
+expect p7 <64
+expect p0 70
+tap HOME
+wait 4000
+shot graine_temps.png
+# again, from silence; what was held on the drone goes
+tap PLAY
+wait 60
+expect run 0
+press PLAY
+wait 700
+release PLAY
+wait 900
+expect run 1
+expect other 1
+# a short tap leaves the seed
+tap PLAY
+wait 300
+tap PLAY
+wait 300
+expect run 1
+expect other 0
+# kept: it is there at the next start, on the TEMPS page too
+press GLO
+wait 1200
+release GLO
+expect saves 1
+reboot
+wait 6500
+expect run 1
+expect other 0
+# another landscape, and back
+turn PRESET 1
+wait 4500
+expect k 1
+expect other 1
+turn PRESET 1
+wait 4500
+expect other 1
+# PLAY held while the landscape changes, and a landscape chosen as soon as it is let go
+turn PRESET 2
+wait 700
+press PLAY
+wait 700
+release PLAY
+wait 3000
+expect k 4
+expect other 1
+press PLAY
+wait 650
+release PLAY
+turn PRESET -4
+wait 4500
+expect k 0
+expect run 1
+expect other 1
+# HOME held: the landscape as it came, with its written piece
+press HOME
+wait 2100
+release HOME
+wait 1500
+expect opening 1
+expect run 1
+expect p7 57

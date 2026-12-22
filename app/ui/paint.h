@@ -43,6 +43,7 @@ extern ui_t ui;
 
 void paint_init(void);
 void paint(void);                        /* one picture, sent */
+void paint_hex(uint32_t v, char *b);     /* four digits, as a seed is written */
 uint32_t paint_utf(const char **s);      /* a character of UTF-8 */
 
 /* what it asks app.c */

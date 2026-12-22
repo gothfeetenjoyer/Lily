@@ -9,7 +9,7 @@ wait 3500
 expect card 0
 expect page 0
 expect run 1
-expect opening 1
+expect opening 0
 shot riziere.png
 turn K1 3
 wait 300
