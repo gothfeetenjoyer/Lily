@@ -463,6 +463,7 @@ void app_frame(void)
     paint();
 }
 
+#ifdef PLAT_HOST
 /* ---- the simulator's checks ---- */
 int app_expect(const char *what, int *got)
 {
@@ -512,3 +513,4 @@ int app_expect(const char *what, int *got)
 #undef IS
     return 1;
 }
+#endif

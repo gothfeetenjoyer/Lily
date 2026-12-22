@@ -1,0 +1,95 @@
+/* Lily's installer page: the two landscapes' colours (app/art_data.h), the page takes those of the one that plays */
+:root { --bg: #1b2d0a; --deep: #13210a; --fg: #f6f5f1; --dim: #b3c8c6; --hi: #cfe274; --ink: #1b2d0a; --line: #3a5912;
+        --title: #1f2726; --bad: #ffb59c; color-scheme: dark; }
+:root[data-w="b"] { --bg: #0a1024; --deep: #060a18; --fg: #e6f4fc; --dim: #86bdea; --hi: #b7d9f3; --ink: #0a1024; --line: #35537f;
+        --title: #e6f4fc; --bad: #ff8d8f; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 17px/1.65 "Zen Kaku", "Hiragino Sans", "Segoe UI", sans-serif;
+       transition: background .8s, color .8s; }
+h1, h2, h3, button, .dot, summary, .btn { font-family: "Dot", "Zen Kaku", monospace; font-weight: 400; }
+h2 { font-size: 34px; line-height: 1.2; margin: 0 0 18px; }
+h3 { font-size: 21px; line-height: 1.3; margin: 0 0 6px; color: var(--hi); }
+p { margin: 0 0 14px; max-width: 62ch; }
+a { color: inherit; text-decoration-color: var(--hi); text-underline-offset: 3px; }
+:focus-visible { outline: 3px solid var(--hi); outline-offset: 3px; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.wrap { width: min(1080px, 100% - 40px); margin: 0 auto; }
+
+button, .btn { display: inline-block; font-size: 19px; line-height: 1.25; background: var(--deep); color: var(--fg); border: 0; border-radius: 0;
+         padding: 11px 18px; cursor: pointer; text-decoration: none; }
+button:hover:not(:disabled), .btn:hover { background: var(--hi); color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; }
+button.main { background: var(--hi); color: var(--ink); font-size: 27px; padding: 16px 30px; }
+button.main:hover:not(:disabled) { background: var(--fg); }
+button.plain { background: none; box-shadow: inset 0 0 0 2px var(--line); }
+
+/* the landscape */
+.hero { position: relative; overflow: hidden; }
+.hero canvas { display: block; width: 100%; image-rendering: pixelated; }
+.hero .top { position: absolute; left: max(20px, 50% - 540px); top: 22px; color: var(--title); transition: color .8s; pointer-events: none; }
+.hero h1 { font-size: clamp(76px, 13vw, 168px); line-height: .84; margin: 0; letter-spacing: -.01em; }
+.hero .ja { font-size: clamp(20px, 2.6vw, 32px); line-height: 1; margin: 0 0 10px; }
+.hero .low { position: absolute; left: max(20px, 50% - 540px); right: 20px; bottom: 34px; display: flex; flex-wrap: wrap; gap: 10px; align-items: stretch; }
+.hero .say { flex-basis: 100%; margin: 0; max-width: none; }
+.hero .say span { background: var(--deep); padding: 5px 12px 6px; font-size: clamp(18px, 2vw, 25px); line-height: 1.75; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.pair { display: flex; }
+.pair button[aria-pressed="true"] { background: var(--fg); color: var(--ink); }
+.lang { position: absolute; right: max(20px, 50% - 540px); top: 22px; font-size: 16px; padding: 6px 11px; z-index: 1; }
+
+/* to install */
+.install { padding: 56px 0 64px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 20px 64px; align-items: start; }
+.steps { list-style: none; counter-reset: s; margin: 0; padding: 0; }
+.steps li { counter-increment: s; display: grid; grid-template-columns: 34px 1fr; margin: 0 0 14px; }
+.steps li::before { content: counter(s); font: 25px/1.1 "Dot", monospace; color: var(--hi); }
+.pot { background: var(--deep); padding: 28px; }
+.pot canvas { display: block; width: 100%; height: 96px; image-rendering: pixelated; margin-top: 22px; }
+#status { margin: 12px 0 0; font: 21px/1.35 "Dot", monospace; min-height: 1.35em; }
+#alert { margin: 8px 0 0; color: var(--bad); font-weight: 700; }
+#alert:empty, #log:empty { display: none; }
+.small { font-size: 15px; color: var(--dim); }
+#log { max-height: 11em; overflow: auto; font: 12px/1.5 ui-monospace, monospace; color: var(--dim); white-space: pre-wrap; margin: 14px 0 0; }
+#portlist { list-style: none; padding: 0; margin: 0 0 12px; }
+#portlist li { display: flex; gap: 12px; align-items: center; justify-content: space-between; margin: 0 0 8px; }
+#portpick { margin-top: 22px; }
+
+/* the hands */
+.hands { padding: 64px 0; background: var(--deep); transition: background .8s; }
+.hand { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 44px 40px; }
+.hand img { display: block; width: 240px; max-width: 100%; height: auto; image-rendering: pixelated; margin: 0 0 16px; }
+.hand p { margin: 0; }
+.lands { padding: 64px 0; }
+.lands ul { list-style: none; margin: 26px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.lands img { display: block; width: 100%; image-rendering: pixelated; }
+.more { padding: 0 0 56px; }
+details { border-top: 2px solid var(--line); padding: 16px 0; }
+details:last-of-type { border-bottom: 2px solid var(--line); }
+summary { font-size: 21px; cursor: pointer; }
+details > div { padding: 16px 0 4px; }
+details ol { margin: 0 0 16px; padding-left: 22px; }
+input[type=file] { font: inherit; font-size: 15px; max-width: 100%; margin-top: 6px; }
+textarea { width: 100%; font: 12px/1.45 ui-monospace, monospace; color: var(--fg); background: var(--deep); border: 2px solid var(--line); padding: 10px; }
+footer { padding: 0 0 56px; }
+
+dialog { max-width: 520px; border: 0; padding: 28px; background: var(--deep); color: var(--fg); box-shadow: 0 0 0 4px var(--hi); }
+dialog::backdrop { background: rgba(6, 10, 18, .72); }
+dialog h2 { font-size: 27px; }
+.opt { display: flex; gap: 12px; align-items: flex-start; }
+.opt input { width: 20px; height: 20px; margin: 4px 0 0; accent-color: var(--hi); flex: none; }
+dialog .row { display: flex; gap: 12px; justify-content: flex-end; margin-top: 22px; }
+#confirmgo { background: var(--hi); color: var(--ink); }
+
+@media (max-width: 820px) {
+  .install { grid-template-columns: minmax(0, 1fr); padding: 40px 0 48px; }
+  .hand { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 34px 20px; }
+  .lands ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pot { padding: 20px; }
+  h2 { font-size: 28px; }
+}
+@media (max-width: 460px) {
+  .hand { grid-template-columns: minmax(0, 1fr); }
+  .hero .low { bottom: 22px; }
+  button.main { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }

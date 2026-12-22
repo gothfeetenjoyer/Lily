@@ -55,10 +55,7 @@ jobs:
 
       - name: Installer
         run: |
-          mkdir -p site
-          /usr/bin/python3 tools/make_installer.py "$(ls app/build/lily*.fwsc | head -1)" site/index.html "$(git log -1 --format=%cs) (${GITHUB_SHA::7})"
-          cp app/build/lily*.fwsc site/lily.fwsc
-          cp docs/img/riziere.png docs/img/pylone.png site/
+          /usr/bin/python3 tools/make_installer.py "$(ls app/build/lily*.fwsc | head -1)" site "$(git log -1 --format=%cs) (${GITHUB_SHA::7})"
 
       - name: Size report
         continue-on-error: true

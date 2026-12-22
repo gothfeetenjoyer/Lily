@@ -1,0 +1,146 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MPL-2.0
+     Lily's installer page. tools/make_installer.py puts in the package, fm1-base's installer (base/web, by Charles
+     Vestal and Leo Kuroshita, MPL-2.0: the elements' ids are its script's), the fonts and the pictures. -->
+<html lang="fr" data-w="v">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lily, pour la FM-1</title>
+<meta name="description" content="Une flûte lente qui se joue toute seule sur la M-VAVE FM-1. À écouter et à installer d'ici, par USB.">
+<meta property="og:title" content="Lily, pour la FM-1">
+<meta property="og:description" content="Une flûte lente qui se joue toute seule. À écouter et à installer d'ici, par USB.">
+<meta property="og:image" content="{{SITE}}riziere.png">
+<meta name="theme-color" content="#1b2d0a">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%2382aa2b' d='M1 3h6v4H6v1H2V7H1z'/%3E%3Cpath fill='%23cfe274' d='M2 3h2v2H2z'/%3E%3Cpath fill='%231b2d0a' d='M4 0h1v3H4z'/%3E%3C/svg%3E">
+<style>/*CSS*/</style>
+</head>
+<body>
+<header class="hero">
+  <canvas id="land" height="120" role="img" aria-label="Un paysage en pixel art qui bouge avec la musique"></canvas>
+  <button type="button" class="lang" id="lang" lang="en">English</button>
+  <div class="top"><p class="ja dot" lang="ja">リリイ</p><h1>LILY</h1></div>
+  <div class="low">
+    <p class="say dot"><span data-t="say"></span></p>
+    <button type="button" id="play" data-t="listen"></button>
+    <div class="pair" role="group" data-t-label="which">
+      <button type="button" data-land="v" aria-pressed="true" data-t="rice"></button>
+      <button type="button" data-land="b" aria-pressed="false" data-t="tower"></button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section class="wrap install" id="installer">
+  <div>
+    <h2 data-t="insth"></h2>
+    <ol class="steps">
+      <li><span data-t="step1"></span></li>
+      <li><span data-t="step2"></span></li>
+      <li><span data-t="step3"></span></li>
+    </ol>
+    <p class="small" data-t="where"></p>
+  </div>
+  <div class="pot">
+    <button type="button" class="main" id="go" disabled data-t="install"></button>
+    <label class="sr" for="bar" data-t="progress"></label>
+    <progress class="sr" id="bar" max="100" value="0"></progress>
+    <canvas id="grass" width="120" height="24" aria-hidden="true"></canvas>
+    <p id="status" role="status"></p>
+    <p id="alert" role="alert"></p>
+    <pre id="log" tabindex="0" aria-label="log"></pre>
+    <div id="portpick" hidden>
+      <h3 data-t="pickh"></h3>
+      <p class="small" data-t="pickwhy"></p>
+      <ul id="portlist"></ul>
+      <p id="pickstatus" role="status"></p>
+    </div>
+    <div id="mbootopt" hidden><input type="checkbox" id="mboot"><label for="mboot" data-t="mboot"></label></div>
+  </div>
+</section>
+
+<section class="hands">
+  <div class="wrap">
+    <h2 data-t="handsh"></h2>
+    <p data-t="hands0"></p>
+    <div class="hand">
+      <div><img src="img/paysages.png" width="240" height="240" alt="" loading="lazy"><h3>PRESETS</h3><p data-t="hand1"></p></div>
+      <div><img src="img/melodie.png" width="240" height="240" alt="" loading="lazy"><h3 data-t="hand2h"></h3><p data-t="hand2"></p></div>
+      <div><img src="img/jouer.png" width="240" height="240" alt="" loading="lazy"><h3 data-t="hand3h"></h3><p data-t="hand3"></p></div>
+      <div><img src="img/batterie_bleu.png" width="240" height="240" alt="" loading="lazy"><h3>SAVE</h3><p data-t="hand4"></p></div>
+      <div><img src="img/tenir.png" width="240" height="240" alt="" loading="lazy"><h3>REC</h3><p data-t="hand5"></p></div>
+      <div><img src="img/garde.png" width="240" height="240" alt="" loading="lazy"><h3 data-t="hand6h"></h3><p data-t="hand6"></p></div>
+    </div>
+  </div>
+</section>
+
+<section class="wrap lands">
+  <h2 data-t="landsh"></h2>
+  <p data-t="lands0"></p>
+  <ul>
+    <li><img src="img/riziere.png" width="240" height="240" alt="Rizière" loading="lazy"></li>
+    <li><img src="img/aube.png" width="240" height="240" alt="Aube" loading="lazy"></li>
+    <li><img src="img/pluie.png" width="240" height="240" alt="Pluie" loading="lazy"></li>
+    <li><img src="img/moisson.png" width="240" height="240" alt="Moisson" loading="lazy"></li>
+    <li><img src="img/pylone.png" width="240" height="240" alt="Pylône" loading="lazy"></li>
+    <li><img src="img/vent.png" width="240" height="240" alt="Vent" loading="lazy"></li>
+    <li><img src="img/nuit.png" width="240" height="240" alt="Nuit" loading="lazy"></li>
+    <li><img src="img/halo.png" width="240" height="240" alt="Halo" loading="lazy"></li>
+  </ul>
+</section>
+
+<section class="wrap more">
+  <p><a class="btn" href="{{REPO}}/blob/main/MANUEL.md" data-t="manuel"></a></p>
+  <details id="stock">
+    <summary data-t="stockh"></summary>
+    <div>
+      <p data-t="stockwhy"></p>
+      <ol>
+        <li><span data-t="stock1"></span> <a id="stocklink" href="https://yms-file-store.oss-cn-hongkong.aliyuncs.com/software/firmware/FM-1.fwsc">FM-1.fwsc</a></li>
+        <li><label for="stockfile" data-t="stock2"></label><br><input type="file" id="stockfile" accept=".fwsc"></li>
+        <li data-t="stock3"></li>
+      </ol>
+      <p><button type="button" id="stockgo" class="plain" disabled data-t="stockinstall"></button></p>
+      <p class="small"><span data-t="brick"></span> <a href="https://github.com/hugelton/felucca-bsp/tree/main/tools" data-t="bricklink"></a></p>
+    </div>
+  </details>
+  <details>
+    <summary data-t="reporth"></summary>
+    <div>
+      <p data-t="reportwhy"></p>
+      <p><button type="button" id="reportgo" class="plain" data-t="reportread"></button>
+        <button type="button" id="reportcopy" class="plain" hidden data-t="reportcopy"></button></p>
+      <p id="reportstatus" role="status"></p>
+      <label class="sr" for="report" data-t="reportlabel"></label>
+      <textarea id="report" readonly hidden rows="14"></textarea>
+    </div>
+  </details>
+</section>
+</main>
+
+<dialog id="appask" aria-labelledby="appaskh"><form method="dialog"><h2 id="appaskh"></h2><div id="appaskt"></div><div class="row" id="appaskrow"></div></form></dialog>
+<dialog id="confirm" aria-labelledby="confirmh">
+  <form method="dialog">
+    <h2 id="confirmh" data-t="confirmh"></h2>
+    <p data-t="confirm1"></p>
+    <p data-t="confirmbak"></p>
+    <p class="opt"><input type="checkbox" id="bakok"><label for="bakok" data-t="bakok"></label></p>
+    <p id="confirmboot" data-t="confirmboot"></p>
+    <div class="row"><button type="submit" class="plain" value="cancel" data-t="confirmcancel"></button>
+      <button type="submit" id="confirmgo" value="go" disabled data-t="confirmgo"></button></div>
+  </form>
+</dialog>
+
+<footer class="wrap small">
+  <p data-t="indep"></p>
+  <p><span data-t="built"></span> fm1-base (Charles Vestal), felucca-bsp, Felucca (Leo Kuroshita, <a href="https://hugelton.com">Hügelton Instruments</a>). DotGothic16, Zen Kaku Gothic New (SIL OFL 1.1).
+    <span data-t="license"></span> <a href="{{REPO}}">{{REPO_SHORT}}</a> · <a href="lily.fwsc" download data-t="file"></a></p>
+</footer>
+<script>
+/*LAND*/
+/*NOTES*/
+/*PAGE*/
+</script>
+<script type="module">/*INSTALLER*/</script>
+</body>
+</html>

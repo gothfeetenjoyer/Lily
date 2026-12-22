@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* A landscape into a WAV, as the FM-1 plays it: render LANDSCAPE SECONDS OUT.wav [param=value ...] [fx@from-to ...] */
+/* A landscape into a WAV, as the FM-1 plays it: render LANDSCAPE SECONDS OUT.wav [param=value ...] [fx@from-to ...]
+ * [EVENTS.json] (what the drawings move to: [ms, what, note], for the site's page) */
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -11,6 +12,8 @@ int main(int c, char **v)
     static int16_t o[2 * LI_BLOCK];
     struct { int fx; float a, b; } fx[32];
     int nfx = 0, i, j;
+    FILE *ev = 0;
+    uint32_t en = 0;
     if (c < 4)
         return 1;
     uint32_t k = (uint32_t)atoi(v[1]), n = (uint32_t)(atof(v[2]) * 44100 / LI_BLOCK), b, sz = n * LI_BLOCK * 4;
@@ -23,8 +26,11 @@ int main(int c, char **v)
             fx[nfx].fx = atoi(v[i]);
             sscanf(a + 1, "%f-%f", &fx[nfx].a, &fx[nfx].b);
             nfx++;
-        }
+        } else if (strstr(v[i], ".json"))
+            ev = fopen(v[i], "w");
     }
+    if (ev)
+        fprintf(ev, "{\"bpm\":%d,\"len\":%d,\"ev\":[", p[P_TEMPO], atoi(v[2]));
     FILE *f = fopen(v[3], "wb");
     uint32_t h[11] = {0x46464952, 36 + sz, 0x45564157, 0x20746d66, 16, 0x00020001, 44100, 176400, 0x00100004, 0x61746164, sz};
     fwrite(h, 4, 11, f);
@@ -43,6 +49,9 @@ int main(int c, char **v)
         for (j = 0; j < (int)(2 * LI_BLOCK); j++)
             o[j] = (int16_t)(lr[j] >> 8);
         fwrite(o, 4, LI_BLOCK, f);
+        for (; en != li.logn; en++)
+            if (ev)
+                fprintf(ev, "%s[%u,%d,%d]", en ? "," : "", li.log[en % LI_LOG].ms, li.log[en % LI_LOG].k, li.log[en % LI_LOG].m);
 #ifdef LI_DEBUG
         extern float li_dbg;
         if (b % 689 == 0)
@@ -52,5 +61,9 @@ int main(int c, char **v)
             ;
     }
     fclose(f);
+    if (ev) {
+        fprintf(ev, "]}\n");
+        fclose(ev);
+    }
     return 0;
 }
