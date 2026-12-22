@@ -29,7 +29,7 @@ int32_t li_chord_pc(const uint8_t *p, int32_t deg, int32_t *minor)
     return ((a + p[P_ROOT]) % 12 + 12) % 12;
 }
 int32_t li_key_note(const uint8_t *p, uint32_t white) { return li_mel_base(p) - 12 + li_semi(p[P_MODE], (int32_t)white); }
-int32_t li_held_note(const uint8_t *p, uint32_t k) { return li_mel_base(p) - 24 + li_semi(p[P_MODE], (int32_t)k); }
+int32_t li_held_note(const uint8_t *p, uint32_t k) { return li_key_note(p, k); }   /* (its flute's own note) */
 
 /* ---- what each landscape knows: its own chords, its way of moving ---- */
 enum { ST_WALK, ST_FALL, ST_RISE, ST_FEW };

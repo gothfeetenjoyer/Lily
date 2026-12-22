@@ -1,0 +1,55 @@
+# The effect held is named top left, on every page; the keys light with what LILY plays by itself
+wait 12000
+expect run 1
+expect flashes >8
+expect soft >0
+# an effect on the home page, two on a layer's, a short tap still read, then the page's name again
+key b3 down
+wait 200
+shot effet.png
+key b3 up
+tap LFO
+key b1 down
+key b9 down
+wait 200
+expect fx 514
+shot effet_deux.png
+key b1 up
+key b9 up
+wait 300
+shot effet_apres.png
+wait 900
+shot effet_fini.png
+# the drone's page: nothing held, its own notes at half; one held, only the keys held
+tap ENV
+wait 1500
+expect soft >0
+tapkey w2
+wait 200
+expect held 4
+expect lit 0
+expect soft 0
+shot drone_tenu.png
+tapkey w2
+# a key played comes back lit with its echo (57 a minute, a dotted eighth: 790 ms)
+tap HOME
+tap PLAY
+wait 9000
+expect lit 0
+key w3 down 100
+wait 100
+key w3 up
+wait 500
+expect lit 0
+wait 260
+expect lit 8
+wait 300
+expect lit 0
+# the lights out: nothing by itself
+tap PLAY
+tap GLO
+wait 100
+turn K3 -1
+wait 3000
+expect lit 0
+expect soft 0

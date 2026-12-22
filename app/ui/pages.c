@@ -833,6 +833,27 @@ static void page_jouer(void)
             PX(105.0f + cs((float)i * 0.785f) * 8.0f, 105.0f + sn((float)i * 0.785f) * 8.0f, R->hit);
 }
 
+/* ---- the effects held, on every page: over the page's name, top left, one under the other ---- */
+static void effects(uint32_t now)
+{
+    int32_t i, j, k, n = 0, y = 1, most = ui.page == PG_JOUER ? 1 : 3;   /* (JOUER lights them itself) */
+    for (i = 0; i < NFX && n < most; i++) {
+        int32_t on = (int32_t)(li_fx >> i & 1u), w = 15 + 4 * ulen(FXN[i]);
+        if (!on && !(ui.fx_ms[i] && now - ui.fx_ms[i] < 700u))   /* (a short tap can still be read) */
+            continue;
+        box(1, y, w + 2, 14, R->ink);
+        if (on)
+            box(2, y + 1, w, 12, R->on);
+        for (j = 0; j < 7; j++)
+            for (k = 0; k < 9; k++)
+                if (ICON[i][j] >> (8 - k) & 1)
+                    px(4 + k, y + 3 + j, on ? R->ink : R->on);
+        say(FXN[i], 2 * 14, 2 * y + 4, on ? R->ink : R->on, 1, 99);
+        y += 13;
+        n++;
+    }
+}
+
 /* ---- the weather, on the home page ---- */
 static void meteo(void)
 {
@@ -1128,6 +1149,8 @@ void paint(void)
             break;
         }
     }
+    if (!ui.depart && !ui.mark_ms)
+        effects(now);
     if (ui.msg_ms && now - ui.msg_ms < 1400u && !ui.card_ms && !ui.mark_ms) {   /* a short word */
         int32_t w = tl(ui.msg[0]);
         chip(ui.msg[0], 60 - w / 2 - 2, 52, 1);

@@ -28,6 +28,7 @@ typedef struct {                         /* what the pages show of the hands */
     uint8_t k;                           /* the landscape */
     int8_t hot;                          /* the setting last turned, 0..3; 9 SELECT; -1 none */
     uint32_t hot_ms, hud_ms;             /* when; the home page's settings are up until */
+    uint32_t fx_ms[NFX];                 /* each effect last pressed or let go */
     uint32_t card_ms, mark_ms, frost_ms; /* the forum's message, "c'est gardé", TENIR: since when (0: no) */
     uint8_t mark;                        /* MARK_* */
     uint8_t depart;                      /* the first screen */

@@ -15,6 +15,8 @@ static struct {
     uint8_t back;                        /* the page before PAYSAGES */
     uint8_t dirty;                       /* changed since it was kept */
     uint32_t frame_ms, saves;
+    uint32_t key_ms[16];                 /* a white key last played the flute: its echo lights it again */
+    uint32_t lit, soft, flashes;         /* the keys' lights by themselves: full, half, changes (the tests look) */
 } in;
 static uint32_t dice = 0x4C494C59u;
 
@@ -317,12 +319,14 @@ static void white(uint32_t w, int down, uint32_t vel, uint32_t now)
         return;
     }
     in.sounding[w] = 1;
+    in.key_ms[w] = now | 1u;
     cmd(LC_KEY, w, (uint32_t)clamp(li_key_note(set.land[set.k].p, w) + 12 * set.oct, 24, 108) | vel << 8);
 }
 static void black(uint32_t b, int down)
 {
     uint32_t bit = 1u << b;
     li_fx = down ? li_fx | bit : li_fx & ~bit;
+    ui.fx_ms[b] = plat_ms() | 1u;
     if (!down)
         return;
     if (b == X_ACCORD)
@@ -377,10 +381,70 @@ void keys_now(void)
 void app_input_only(void) { input(); }
 
 /* ---- the lights: the page's button, the keys that do something; vives: the notes light their keys ---- */
+static uint32_t key_for(uint32_t note)    /* the white key (a bit) that plays this note, or its nearest octave */
+{
+    const uint8_t *p = set.land[set.k].p;
+    int32_t n = (int32_t)note - 12 * set.oct, w;
+    if (!note)
+        return 0;
+    while (n < li_key_note(p, 0))
+        n += 12;
+    while (n > li_key_note(p, 15))
+        n -= 12;
+    for (w = 0; w < 16; w++)
+        if (li_key_note(p, (uint32_t)w) == n)
+            return 1u << w;
+    return 0;
+}
+static uint32_t wk(uint32_t white)       /* white keys, bit 0 the lowest -> the platform's */
+{
+    uint32_t i, k = 0;
+    for (i = 0; i < 16; i++)
+        if (white >> i & 1u)
+            k |= 1u << WK[i];
+    return k;
+}
+/* what LILY plays by itself, on the keys that would play it: the motif and the melody lit, a note a flash; the drone and
+ * the bass under them at half, lit when they change; the echo of the keys played */
+static void sounding(uint32_t now, uint32_t *full, uint32_t *half)
+{
+    static uint32_t since[14];
+    static uint8_t was[14];
+    static const uint8_t LAYER[8] = {L_BASSE, L_BASSE, L_BASSE, L_BASSE, L_MOTIF, L_MOTIF, L_MOTIF, L_MELO};
+    const uint8_t *p = set.land[set.k].p;
+    uint32_t i, j;
+    for (i = 0; i < 14; i++) {
+        uint32_t drone = i > 7u, l = drone ? L_DRONE : LAYER[i], n = drone ? li.dn[i - 8u] : li.vn[i], age;
+        if ((li_mute >> l & 1u) || (drone ? li.de[i - 8u] < 0.12f : !li.run))
+            n = 0;
+        if ((li_fx >> X_SEUL & 1u) && !drone)
+            n = 0;
+        if (n != was[i]) {
+            was[i] = (uint8_t)n;
+            since[i] = now;
+        }
+        if (!n)
+            continue;
+        age = now - since[i];
+        if (l == L_MELO)
+            *full |= key_for(n);
+        else if (l == L_MOTIF)
+            *(age < 260u ? full : half) |= age < 700u ? key_for(n) : 0u;
+        else
+            *(age < 300u ? full : half) |= key_for(n);
+    }
+    if (p[P_ECHO] > 8 && p[P_LECH] > 8)                  /* the echo says it again, fainter each time */
+        for (i = 0; i < 16; i++) {
+            static const uint8_t DV[4] = {2, 3, 4, 6};   /* the echo's time, in quarters of a beat */
+            uint32_t t = 60000u / p[P_TEMPO] * DV[p[P_ETIME] & 3u] / 4u, a = now - in.key_ms[i];
+            j = a / t;
+            if (in.key_ms[i] && j >= 1u && j <= 1u + p[P_EFB] / 25u && a % t < 150u)
+                *(j == 1u ? full : half) |= 1u << i;
+        }
+}
 static void lights(void)
 {
-    uint32_t b = 0, db = 0, k = in.keys, dk = 0, mb = 0, mk = 0, i, m = *val(G_KEYS), age;
-    const uint8_t *p = set.land[set.k].p;
+    uint32_t b = 0, db = 0, k = in.keys, dk = 0, mk = 0, i, m = *val(G_KEYS), f = 0, h = 0;
     if (PG[ui.page].btn < NB)
         b |= 1u << PG[ui.page].btn;
     if (li.run)
@@ -407,19 +471,23 @@ static void lights(void)
         for (i = 0; i < 11; i++)
             dk |= 1u << BK[i];
     }
-    if (m == 2u && li.run)
-        for (i = 0; i < 3; i++) {
-            static const uint8_t E[3] = {E_MOTIF, E_LEAD, E_BASS};
-            uint32_t w;
-            age = li.ms - li.last[E[i]];
-            if (!li.cnt[E[i]] || age > 500u)
-                continue;
-            for (w = 0; w < 16; w++)
-                if ((li_key_note(p, w) + 12 * set.oct - li.lastm[E[i]]) % 12 == 0 && (w < 7u) == (i != 1u))
-                    *(age < 160u ? &k : &mk) |= 1u << WK[w];
+    if (m) {
+        sounding(plat_ms(), &f, &h);
+        if (ui.page == PG_DRONE || ui.page == PG_DRONE2) {   /* there the keys say what is held */
+            if (li.pat.held)
+                f = h = 0;
+        } else if (ui.page == PG_JOUER) {
+            f &= ~31u;
+            h &= ~31u;
         }
+        k |= wk(f);
+        mk = wk(h) & ~k;
+    }
+    in.flashes += f != in.lit;
+    in.lit = f;
+    in.soft = h & ~f;
     plat_lights(b, k, db & ~b, dk & ~k, m ? (int)m : 0);
-    plat_lights_mid(mb, mk & ~k);
+    plat_lights_mid(0, mk);
 }
 
 /* ---- the frame ---- */
@@ -496,6 +564,9 @@ int app_expect(const char *what, int *got)
     else if (IS("midi_seen")) *got = (int)midi_seen;
     else if (IS("n_user")) *got = (int)li.cnt[E_USER];
     else if (IS("msg")) *got = ui.msg_ms != 0;
+    else if (IS("lit")) *got = (int)in.lit;
+    else if (IS("flashes")) *got = (int)in.flashes;
+    else if (IS("soft")) *got = (int)in.soft;
     else if (what[0] == 'p' && what[1] >= '0' && what[1] <= '9') {
         for (i = 1; what[i] >= '0' && what[i] <= '9'; i++)
             v = v * 10u + (uint32_t)(what[i] - '0');

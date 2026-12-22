@@ -253,7 +253,7 @@ static uint32_t ww;
 static struct { float p1, p2, d, hs; } wr;
 
 static struct {                          /* what glides, a value a block */
-    float lay[NLAY], keys, dark, fb, wet, echo, efb, eth, warp, oct, air, open, cut, run, fade, sil, solo, mast, froz, lum;
+    float lay[NLAY], keys, dark, fb, wet, echo, efb, eth, warp, oct, air, open, cut, run, fade, sil, solo, mast, froz, lum, dk;
 } s;
 static float dk[4], xl[2];               /* the flutes' tone, the clear effect's */
 static svf_t mf[2];
@@ -261,7 +261,12 @@ static svf_t mf[2];
 LM int16_t q16(float x) { x = lm_clamp(x, -1.99f, 1.99f) * 16000.0f; return (int16_t)(x + (x < 0.0f ? -0.5f : 0.5f)); }
 
 /* ---- the drone: up to six notes, five substances ---- */
-typedef struct { uint32_t p1, p2, p3; float lp, e, n1; svf_t f, g; uint8_t m; } dro_t;
+typedef struct {
+    uint32_t p1, p2, p3, p4;
+    float lp, e, n1, key, sb;            /* key: 1 the player holds it, it comes forward; sb: the octave under the lowest */
+    svf_t f, g;
+    uint8_t m, want;                     /* the note sounding, the one it goes to */
+} dro_t;
 static dro_t D[6];
 LM float saw(uint32_t *p, uint32_t d, float dt, float rd)   /* polyBLEP; rd = 1 / dt */
 {
@@ -285,9 +290,11 @@ static uint32_t near_note(int32_t target, int32_t pc)    /* the nearest note of 
     return (uint32_t)(target + d);
 }
 
+/* how loud a held note is, each substance: a chord of three a little under the music around it */
+static const float HELD[NDM] = {0.24f, 0.19f, 0.21f, 0.165f, 0.21f};
 static void drone(const uint8_t *p, float *dl, float *dr, float amp)
 {
-    uint32_t want[6] = {0}, i, j, n = 0, held = li.pat.held;
+    uint32_t want[6] = {0}, i, j, n = 0, held = li.pat.held, low = 0;
     int32_t b = li_mel_base(p) - 24, mi;
     float t = (float)(li.ms & 0xFFFFFFu) * 0.001f, open, wid = 0.5f + (float)p[P_DWID] * 0.0025f / 0.7f;
     float oth = 1.25f - wid, det = (float)p[P_DDRI] * 0.0000225f, air = (float)p[P_DAIR] * 0.01f + s.air * 2.0f;
@@ -296,7 +303,28 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
         for (i = 0; i < 16 && n < 6; i++)
             if (held >> i & 1u)
                 want[n++] = (uint32_t)li_held_note(p, i);
-        ka = 0.15f + (float)p[P_DATT] * (float)p[P_DATT] * 0.0008f;
+        low = want[0];
+        for (i = 0; i < 6; i++) {                        /* a note that stays keeps its voice */
+            for (j = 0; j < 6 && !(want[j] && want[j] == D[i].want); j++)
+                ;
+            if (j < 6)
+                want[j] = 0;
+            else
+                D[i].want = 0;
+        }
+        for (j = 0; j < 6; j++) {                        /* a new one takes the quietest that is free */
+            uint32_t v = 6;
+            if (!want[j])
+                continue;
+            for (i = 0; i < 6; i++)
+                if (!D[i].want && (v == 6u || D[i].e < D[v].e))
+                    v = i;
+            if (v < 6u)
+                D[v].want = (uint8_t)want[j];
+        }
+        for (i = 0; i < 6; i++)
+            want[i] = D[i].want;
+        ka = 0.15f + (float)p[P_DATT] * (float)p[P_DATT] * 0.0004f;
         kr = 0.15f + (float)p[P_DREL] * (float)p[P_DREL] * 0.0010f;
     } else {                                             /* the tonic and its fifth; the two above follow the chords */
         int32_t c = li.pat.win[li.ci], r = li_chord_pc(p, c, 0), q3 = (r + li_semi(p[P_MODE], c + 2) - li_semi(p[P_MODE], c)) % 12,
@@ -319,8 +347,11 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
         }
         ka = 1.1f;
         kr = 0.7f;
+        for (i = 0; i < 6; i++)
+            D[i].want = (uint8_t)want[i];
     }
     (void)mi;
+    s.dk += (1.0f / (1.0f + 0.16f * (float)(n > 1u ? n - 1u : 0u)) - s.dk) * 0.01f;
     open = s.open + 0.32f * lm_sint(t * 0.0192f);
     ka = lm_min(BT * 3.0f / ka, 0.5f);
     kr = lm_min(BT * 3.0f / kr, 0.5f);
@@ -335,12 +366,15 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
                 if (d->m)
                     midi(0x83u, d->m, 0);
                 d->m = (uint8_t)want[i];
+                d->key = held ? 1.0f : 0.0f;
                 if (d->m)
                     midi(0x93u, d->m, 64);
                 d->e = 0.0f;
             }
-        } else if (d->m)
+        } else if (d->m) {
             d->e += (1.0f - d->e) * ka;
+            d->key += ((held ? 1.0f : 0.0f) - d->key) * 0.01f;
+        }
         li.dn[i] = d->m;
         d->lp += RATE[i] * BT;
         if (d->lp >= 1.0f)
@@ -348,7 +382,10 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
         w = d->lp;
         e1 = d->e;
         li.de[i] = e1 * (0.6f + 0.4f * lm_sint(w));
-        a = (0.6f + 0.4f * lm_sint(w)) * (i < 2u ? 0.12f : 0.07f) * amp;
+        a = (0.6f + 0.4f * lm_sint(w)) * (i < 2u ? 0.12f : 0.07f);
+        a += ((0.8f + 0.2f * lm_sint(w)) * HELD[p[P_DMAT] < NDM ? p[P_DMAT] : 0] * s.dk - a) * d->key;
+        a *= amp;
+        d->sb += ((held && d->m == low ? 0.5f : 0.0f) - d->sb) * 0.02f;
         if (!d->m || a * lm_max(e0, e1) < 1e-5f)
             continue;
         f = hz((float)d->m) * s.warp * (1.0f + (s.oct - 1.0f)) * (1.0f + (float)p[P_DDRI] * 0.000025f * lm_sint(w * 3.0f + 0.1f * (float)i));
@@ -357,6 +394,7 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
         i1 = (uint32_t)(dt * (1.0f + det) * 4294967296.0f);
         i2 = (uint32_t)(dt * (1.0f - det) * 4294967296.0f);
         fc = 1.6f + 5.0f * open * (0.6f + 0.4f * lm_sint(w + 0.3f));
+        fc *= 1.0f + 0.6f * d->key;
         de = (e1 - e0) * (1.0f / (float)N);
         a *= 1.0f - 0.25f * s.air;
 #define OUT(y) do { float o_ = (y) * a * e0; e0 += de; A[j] += o_ * wid; B[j] += o_ * oth; } while (0)
@@ -391,7 +429,7 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
                 sv_lp(&d->g, d->n1, &b2);
                 d->p1 += i1;
                 ph = (float)(d->p1 >> 1) * 4.6566129e-10f;
-                y = bp * 9.0f + b2 * 3.0f * (0.4f + open) + lm_sint(ph) * 0.75f * (1.0f - s.air) + d->n1 * air * 0.12f;
+                y = bp * 9.0f + b2 * (3.0f + 3.0f * d->key) * (0.4f + open) + lm_sint(ph) * 0.75f * (1.0f - s.air) + d->n1 * air * 0.12f;
                 OUT(y);
             }
             break;
@@ -428,6 +466,17 @@ static void drone(const uint8_t *p, float *dl, float *dr, float amp)
             }
             break;
         }
+        }
+        if (d->sb > 0.002f) {                            /* under the lowest one held, its octave, bare */
+            uint32_t i4 = (uint32_t)(dt * 0.5f * 4294967296.0f);
+            float c = a * e1 * d->sb * 0.8f;
+            for (j = 0; j < N; j++) {
+                float y;
+                d->p4 += i4;
+                y = c * lm_sint((float)(d->p4 >> 1) * 4.6566129e-10f);
+                dl[j] += y;
+                dr[j] += y;
+            }
         }
 #undef OUT
     }
@@ -542,7 +591,7 @@ static void key_on(uint32_t key, uint32_t note, uint32_t vel)   /* a free voice,
             v = i;
         }
     }
-    von(v, L_MELO, note, 0.05f + 0.13f * (float)vel * (1.0f / 127.0f), par[P_LFL], 0);
+    von(v, L_MELO, note, 0.11f + 0.17f * (float)vel * (1.0f / 127.0f), par[P_LFL], 0);
     V[v].key = (uint8_t)key;
     logev(E_USER, note);
 }
@@ -973,6 +1022,8 @@ void li_render(int32_t *lr, uint32_t n, float gain)
         s.mast = m1;
     }
     li.opening = g.op != 0;
+    for (i = 0; i < 8u; i++)
+        li.vn[i] = V[i].on ? V[i].note : 0;
     li.level += (lvl * (1.0f / (2.0f * (float)N)) - li.level) * 0.1f;
     inc = 5805u;                                         /* a block in microseconds */
     {
@@ -1002,7 +1053,7 @@ void li_init(void)
         V[i].pan = PAN[i];
     for (i = 0; i < 6; i++)
         D[i].lp = 0.27f * (float)i - (float)(int32_t)(0.27f * (float)i);
-    s.warp = s.oct = s.sil = s.run = s.keys = 1.0f;
+    s.warp = s.oct = s.sil = s.run = s.keys = s.dk = 1.0f;
     s.fb = 0.9f;
     s.dark = 0.4f;
     wr.d = 40.0f;

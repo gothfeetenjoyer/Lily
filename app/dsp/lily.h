@@ -67,6 +67,7 @@ typedef struct {
     volatile uint8_t run, hold;          /* playing; TENIR */
     volatile uint8_t dn[6];              /* the drone's notes (MIDI), 0: none */
     volatile float de[6];                /* and how loud each is, 0..1 */
+    volatile uint8_t vn[8];              /* the flutes the writer plays: 0-1 bass, 2-3 inner, 4-6 motif, 7 melody; 0: silent */
     volatile uint8_t bass;               /* the bass note playing */
     volatile uint8_t opening;            /* the landscape still plays its written opening */
     volatile float level;                /* the output's level, slow */

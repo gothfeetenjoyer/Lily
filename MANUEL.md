@@ -41,10 +41,17 @@ des accords, selon la page. MASTER est le volume.
 
 ## Les touches blanches
 
-Elles jouent la flûte, plus fort si tu appuies plus vite. Deux pages les changent :
+Elles jouent la flûte, plus fort si tu appuies plus vite.
+
+Elles s'allument aussi toutes seules, pour te montrer ce que Lily joue. Les notes du motif et de la mélodie s'allument
+en plein quand elles sonnent. Celles du drone et de la basse restent en demi-lumière : ce sont les notes qui vont avec
+l'accord du moment, tu peux t'appuyer dessus. Quand tu joues, l'écho rallume tes touches à chaque répétition.
+
+Deux pages changent les touches blanches :
 
 - **Drone** (ENV) : chaque touche pose un oiseau sur un fil. La note reste, même quand tu lâches. La même touche le fait
-  s'envoler. Six oiseaux au plus. Le drone continue quand PLAY est arrêté : tu peux n'avoir que lui.
+  s'envoler. Six oiseaux au plus, à la même hauteur que la flûte, avec une octave grave sous le plus bas. SELECT règle
+  leur volume. Le drone continue quand PLAY est arrêté : tu peux n'avoir que lui.
 - **Jouer** (SEL) : les cinq premières touches coupent et remettent la basse, le motif, la mélodie, le drone et la
   batterie.
 
@@ -52,7 +59,10 @@ Elles jouent la flûte, plus fort si tu appuies plus vite. Deux pages les change
 
 ## Les touches noires : onze effets
 
-De gauche à droite, tant que tu appuies, sur toutes les pages :
+De gauche à droite, tant que tu appuies, sur toutes les pages. Le nom de l'effet s'écrit en haut à gauche de l'écran ;
+plusieurs à la fois se rangent l'un sous l'autre :
+
+![L'effet tenu](docs/img/effet.png)
 
 | | Effet | Ce qu'il fait |
 |---|---|---|
@@ -118,7 +128,8 @@ DURÉE d'un accord (1 à 8 mesures, ou jamais), NATURE (clair, mêlé, triste), 
 
 **Jouer** (SEL) : LUMIÈRE, ESPACE, CALME, USURE sous la main, avec les couches et les effets.
 
-**Réglages** (GLO) : ACCORD (432, 440, 442 Hz), MIDI, TOUCHES (lumières éteintes, douces, vives), ÉCRAN (calme : le
+**Réglages** (GLO) : ACCORD (432, 440, 442 Hz), MIDI, TOUCHES (les lumières : éteintes, douces, vives ;
+éteintes, elles ne montrent plus ce que Lily joue), ÉCRAN (calme : le
 paysage bouge moins vite).
 
 ## Avec un ordinateur

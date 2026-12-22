@@ -14,7 +14,9 @@ Chou-Chou's "Arabesque"; the screens are pixel-art landscapes that move with the
   piece (`LEAD_V`, `LEAD_B`), approved by the person: leave it as it is.
 - `app/ui/paint.c` (at -O2: `draw.c`, `scenes.c`, `pages.c`): a scene of 120x120 in 16 colours, doubled, DotGothic16
   letters over it, sent by bands of 24 rows, only those that changed. `PG[]` is the table of the pages and knobs.
-- `app/ui/input.c`: buttons, knobs, keys, lights, the change of landscape, what is kept. `app/app.c`: settings, MIDI.
+- `app/ui/input.c`: buttons, knobs, keys, lights, the change of landscape, what is kept.
+  `sounding()`: the keys light with what LILY plays by itself (the person asked for it, after Nachtfahrt); the effect held
+  is named top left on every page (`effects()` in `pages.c`). `app/app.c`: settings, MIDI.
 - `app/art_data.h` from `tools/make_art.py DotGothic16-Regular.ttf`.
 - `app/site/`: the installer page. `tools/make_installer.py PKG OUTDIR VERSION` puts fm1-base's installer script in it
   (`base/web/installer.html`, unchanged, `fr.js` added; the ids are its). `paysage.js` is the scenes in JavaScript, as
