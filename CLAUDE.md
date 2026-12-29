@@ -34,7 +34,9 @@ Chou-Chou's "Arabesque"; the screens are pixel-art landscapes that move with the
 - No double precision (`f` on every literal, no `math.h` in dsp), no 64-bit division, no allocation, no flash write while
   it plays (`keep()` fades first and waits without blocking). A block is 5.8 ms: keep the render's cost near 420k x86
   instructions (callgrind).
-- Identity `FM-1_5459`, `SET_MAGIC` "LIL1", settings at 0xB2000 (`app/app.h`): never the offsets of TAWA or ALL NIGHTER.
+- Identity `FM-1_5459`, `SET_MAGIC` "LIL1", settings at 0xB2000 (`app/app.h`): never the offsets of ALL NIGHTER (0xB4000)
+  or of TAWA's objects (0xB6000 on). TAWA's voices, added later, go from 0x97000 up to 0xB3FFF: a bank nearly full reaches
+  Lily's settings, and each then spoils the other (seen in the code, not fixed).
   `NP`'s order is what is saved: add at the end, or change the magic.
 - fm1-base is MPL-2.0. Nachtfahrt (GPL-3.0) was an example of how to work: no code from it.
 
